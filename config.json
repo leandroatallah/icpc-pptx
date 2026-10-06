@@ -1,0 +1,14 @@
+{
+  "files" : {
+    "template" : "data/ICPC_Culto_Dominical_Template.pptx",
+    "songs"    : "data/ICPC_Canticos.pptx",
+    "bible"    : "data/acf.json"
+  },
+  "data" : {
+    "week": 18,
+    "music": [23, 12, 30, 45, 51, 25, 13],
+    "child_music": [3, 5],
+    "read" : ["Rm 8:28-30", "Gen 2:25-3:2"],
+    "supper": false
+  }
+}
