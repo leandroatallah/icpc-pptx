@@ -1,4 +1,16 @@
 node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+# Firebase service-account keys: never commit
+service-account*.json
+*-firebase-adminsdk-*.json
 dist/
 .DS_Store
 *.local
+__pycache__/
+*.pyc
+.venv/
+src-tauri/target/
+ICPC_Culto_Dominical_[0-9]*.pptx
+data/ICPC_Culto_Dominical_[0-9]*.pptx

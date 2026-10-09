@@ -1,0 +1,52 @@
+.PHONY: install dev dev-backend dev-frontend build start cli smoke clean help
+
+VENV ?= backend/.venv
+VENV_ABS := $(CURDIR)/$(VENV)
+PY := $(VENV_ABS)/bin/python
+UVICORN := $(VENV_ABS)/bin/uvicorn
+PORT ?= 8000
+CONFIG ?= config.json
+
+help: ## Show targets
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk -F':.*?## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+install: ## Install frontend + backend deps
+	pnpm --dir frontend install
+	python3 -m venv $(VENV)
+	$(VENV_ABS)/bin/pip install -r backend/requirements.txt
+
+dev-backend: ## Run FastAPI only (:8000)
+	$(UVICORN) backend.api:app --port $(PORT) --reload
+
+dev-frontend: ## Run Vite only (:5173, proxies /api -> :8000)
+	pnpm --dir frontend dev
+
+dev: ## Run backend + frontend together (Ctrl-C stops both)
+	@trap 'kill 0' INT TERM; \
+	$(UVICORN) backend.api:app --port $(PORT) --reload & \
+	pnpm --dir frontend dev & \
+	wait
+
+build: ## Production SPA bundle -> frontend/dist
+	pnpm --dir frontend build
+
+start: build ## Single-URL prod: FastAPI serves frontend/dist (:8000)
+	$(UVICORN) backend.api:app --port $(PORT)
+
+cli: ## CLI: make cli CONFIG=config.json
+	cd backend && $(VENV_ABS)/bin/python main.py --config ../$(CONFIG)
+
+smoke: ## Backend smoke tests + catalog count (seeds SQLite text replica first)
+	$(PY) -m compileall backend -q
+	$(PY) backend/seed_songs.py
+	$(PY) backend/tests_smoke.py
+
+sync-catalog: ## Regenerate frontend mock catalog from real PPTX
+	$(PY) backend/catalog_to_json.py
+
+seed-songs: ## Build offline SQLite replica (data/songs.db) from Canticos PPTX
+	$(PY) backend/seed_songs.py
+
+clean: ## Remove build outputs + venv
+	rm -rf frontend/dist backend/__pycache__ backend/*/__pycache__
+	rm -f backend/ICPC_Culto_Dominical_*.pptx

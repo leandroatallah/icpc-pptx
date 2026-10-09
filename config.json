@@ -1,14 +1,34 @@
 {
-  "files" : {
-    "template" : "data/ICPC_Culto_Dominical_Template.pptx",
-    "songs"    : "data/ICPC_Canticos.pptx",
-    "bible"    : "data/acf.json"
+  "files": {
+    "template": "data/ICPC_Culto_Dominical_Template.pptx",
+    "songs": "data/ICPC_Canticos.pptx",
+    "bible": "data/acf.json"
   },
-  "data" : {
-    "week": 18,
-    "music": [23, 12, 30, 45, 51, 25, 13],
-    "child_music": [3, 5],
-    "read" : ["Rm 8:28-30", "Gen 2:25-3:2"],
-    "supper": false
+  "data": {
+    "title": "18º Domingo após o Pentecoste",
+    "program": [
+      { "type": "song", "songId": 23, "isKids": false },
+      { "type": "reading", "reference": "Rm 8:28-30" },
+      { "type": "song", "songId": 12, "isKids": false },
+      { "type": "text", "title": "Oração", "body": "Oração de Adoração" },
+      { "type": "reading", "reference": "Gen 2:25-3:2" },
+      { "type": "text", "title": "Kyrie", "body": "Kyrie + oração silenciosa e pastoral" },
+      { "type": "song", "songId": 30, "isKids": false },
+      { "type": "song", "songId": 45, "isKids": false },
+      { "type": "song", "songId": 51, "isKids": false },
+      { "type": "title", "title": "ORAÇÃO COM AS CRIANÇAS", "subtitle": "até 9 anos" },
+      { "type": "song", "songId": 3, "isKids": true },
+      { "type": "song", "songId": 5, "isKids": true },
+      { "type": "text", "title": "Mensagem", "body": "Mensagem bíblica" },
+      { "type": "song", "songId": 25, "isKids": false },
+      { "type": "supper", "notes": "Celebração da Ceia" },
+      { "type": "text", "title": "Ofertório", "body": "Ofertório" },
+      { "type": "song", "songId": 13, "isKids": false },
+      {
+        "type": "text",
+        "title": "Encerramento",
+        "body": "Consagração, avisos, Pai Nosso, Credo Apostólico, abraço da comunhão."
+      }
+    ]
   }
 }

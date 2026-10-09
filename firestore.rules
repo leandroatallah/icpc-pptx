@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Catálogo de cânticos: leitura pública (app + backend generate),
+    // escrita só equipe autenticada (email/senha).
+    match /songs/{code} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+}

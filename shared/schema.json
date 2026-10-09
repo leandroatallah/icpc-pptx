@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ICPC PPTX config (canonical = program[])",
+  "type": "object",
+  "required": ["files", "data"],
+  "properties": {
+    "files": {
+      "type": "object",
+      "required": ["template", "songs", "bible"],
+      "properties": {
+        "template": { "type": "string" },
+        "songs": { "type": "string" },
+        "bible": { "type": "string" }
+      }
+    },
+    "data": {
+      "type": "object",
+      "required": ["title", "program"],
+      "properties": {
+        "title": { "type": "string" },
+        "program": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["type", "songId", "isKids"],
+                "properties": {
+                  "type": { "const": "song" },
+                  "songId": { "type": ["integer", "string", "null"] },
+                  "isKids": { "type": "boolean" },
+                  "customTitle": { "type": "string" },
+                  "paragraphs": { "type": "array", "items": { "type": "string" } }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type", "reference"],
+                "properties": {
+                  "type": { "const": "reading" },
+                  "reference": { "type": "string" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type", "title"],
+                "properties": {
+                  "type": { "const": "title" },
+                  "title": { "type": "string" },
+                  "subtitle": { "type": "string" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type", "body"],
+                "properties": {
+                  "type": { "const": "text" },
+                  "title": { "type": "string" },
+                  "body": { "type": "string" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": { "const": "supper" },
+                  "notes": { "type": "string" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
