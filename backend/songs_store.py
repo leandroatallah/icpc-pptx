@@ -52,6 +52,92 @@ def db_path() -> Path:
     return resource_path("data/songs.db")
 
 
+def backup_path() -> Path:
+    """Git-tracked JSON backup (offline browsing + reseed)."""
+    override = os.environ.get("ICPC_SONGS_JSON")
+    if override:
+        return Path(override)
+    from paths import resource_path
+
+    return resource_path("data/songs.json")
+
+
+def export_to_json(backup: Path | None = None, path: Path | None = None) -> int:
+    """Dump SQLite replica to JSON backup. Returns song count."""
+    import json
+
+    db = init_db(path)
+    with sqlite3.connect(str(db)) as con:
+        rows = con.execute(
+            "SELECT code,title,lyrics_text,is_child,updated_at FROM songs ORDER BY code"
+        ).fetchall()
+    entries = [
+        {
+            "code": code,
+            "title": title,
+            "lyrics_text": lyrics_text,
+            "is_child": bool(is_child),
+            "updated_at": updated_at,
+        }
+        for code, title, lyrics_text, is_child, updated_at in rows
+    ]
+    out = backup or backup_path()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return len(entries)
+
+
+def import_from_json(backup: Path | None = None, path: Path | None = None) -> int:
+    """Load JSON backup into SQLite replica. Returns song count."""
+    import json
+
+    src = backup or backup_path()
+    if not src.exists():
+        return 0
+    entries = json.loads(src.read_text(encoding="utf-8"))
+    count = 0
+    for e in entries:
+        code = str(e.get("code", e.get("id", ""))).strip().upper()
+        if not code:
+            continue
+        # Legacy mock shape {id: 23, title} lacks prefix: assume adult.
+        if not (code.startswith("A") or code.startswith("C")) and str(code).isdigit():
+            code = f"A{code}"
+        title = str(e.get("title", "")).strip()
+        if not title:
+            continue
+        upsert_local(
+            SongText(
+                code=code,
+                title=title,
+                lyrics_text=str(e.get("lyrics_text", e.get("lyrics", ""))),
+                is_child=bool(e.get("is_child", e.get("isKids", code.startswith("C")))),
+                updated_at=str(e.get("updated_at", "")),
+            ),
+            path=path,
+        )
+        count += 1
+    return count
+
+
+def _ensure_seeded_from_backup(path: Path | None = None) -> None:
+    """Auto-seed default DB from JSON backup when table empty.
+
+    Custom `path` (tests) never auto-seeds: keeps isolated fixtures empty.
+    """
+    if path is not None:
+        return
+    db = init_db(None)
+    with sqlite3.connect(str(db)) as con:
+        row = con.execute("SELECT COUNT(*) FROM songs").fetchone()
+    if row and int(row[0]) > 0:
+        return
+    try:
+        import_from_json(path=None)
+    except Exception:
+        pass
+
+
 def init_db(path: Path | None = None) -> Path:
     db = path or db_path()
     db.parent.mkdir(parents=True, exist_ok=True)
@@ -119,6 +205,7 @@ def upsert_local(song: SongText, dirty: int = 0, path: Path | None = None) -> No
 
 
 def get_song(code: str, path: Path | None = None) -> SongText | None:
+    _ensure_seeded_from_backup(path)
     db = init_db(path)
     with sqlite3.connect(str(db)) as con:
         cur = con.execute("SELECT * FROM songs WHERE code=?", (code.upper(),))
@@ -127,6 +214,7 @@ def get_song(code: str, path: Path | None = None) -> SongText | None:
 
 
 def list_songs(query: str = "", limit: int = 200, path: Path | None = None) -> list[SongText]:
+    _ensure_seeded_from_backup(path)
     db = init_db(path)
     q = fold(query.strip()) if query else ""
     with sqlite3.connect(str(db)) as con:

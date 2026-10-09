@@ -36,16 +36,25 @@ start: build ## Single-URL prod: FastAPI serves frontend/dist (:8000)
 cli: ## CLI: make cli CONFIG=config.json
 	cd backend && $(VENV_ABS)/bin/python main.py --config ../$(CONFIG)
 
-smoke: ## Backend smoke tests + catalog count (seeds SQLite text replica first)
+smoke: ## Backend smoke tests + catalog count (fills SQLite replica from JSON backup first)
 	$(PY) -m compileall backend -q
 	$(PY) backend/seed_songs.py
 	$(PY) backend/tests_smoke.py
 
-sync-catalog: ## Regenerate frontend mock catalog from real PPTX
+sync-catalog: ## Regenerate frontend mock catalog from JSON backup
 	$(PY) backend/catalog_to_json.py
 
-seed-songs: ## Build offline SQLite replica (data/songs.db) from Canticos PPTX
+seed-songs: ## Fill offline SQLite replica (data/songs.db) from JSON backup
 	$(PY) backend/seed_songs.py
+
+export-songs-json: ## Export SQLite replica to git-tracked JSON backup (data + frontend offline copy)
+	$(PY) backend/seed_songs.py --export-json
+
+import-songs-json: ## Reseed SQLite replica from JSON backup (no PPTX needed)
+	$(PY) backend/seed_songs.py --import-json
+
+check-songs-json: ## CI: fail if JSON backup is stale vs SQLite
+	$(PY) backend/seed_songs.py --check-json
 
 clean: ## Remove build outputs + venv
 	rm -rf frontend/dist backend/__pycache__ backend/*/__pycache__

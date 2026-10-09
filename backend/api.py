@@ -7,7 +7,7 @@ Run from backend/:
 
 Endpoints:
     GET  /health
-    GET  /api/catalog      -> [{id, title, isKids}] from real Canticos.pptx
+    GET  /api/catalog      -> [{id, title, isKids}] from SQLite, else data/songs.json
     POST /api/generate     -> accepts canonical program[] config JSON, returns .pptx download
     Serves frontend/dist/ at / when built (single-URL Docker / desktop mode).
 """
@@ -29,7 +29,6 @@ from pptx import Presentation
 
 from model.input import Input
 from engine.presentation_engine import PresentationEngine
-from operations.catalog_handler import CatalogHandler
 from paths import resource_path
 
 app = FastAPI(title="ICPC PPTX Generator")
@@ -38,13 +37,6 @@ app = FastAPI(title="ICPC PPTX Generator")
 @app.get("/health")
 def health() -> dict:
     return {"ok": True}
-
-
-def _catalog_presentation() -> Presentation:
-    catalog_path = resource_path("data/ICPC_Canticos.pptx")
-    if not catalog_path.exists():
-        raise HTTPException(status_code=500, detail=f"Catálogo não encontrado: {catalog_path}")
-    return Presentation(str(catalog_path))
 
 
 def _require_auth(authorization: str | None, missing_detail: str) -> str:
@@ -80,7 +72,8 @@ def _require_auth(authorization: str | None, missing_detail: str) -> str:
 
 @app.get("/api/catalog")
 def get_catalog() -> list[dict]:
-    # Serve réplica local SQLite; sync cloud só via POST /api/sync.
+    # Serve réplica local SQLite (auto-seeds from data/songs.json when empty);
+    # sync cloud só via POST /api/sync.
     try:
         from songs_store import list_songs
 
@@ -89,15 +82,29 @@ def get_catalog() -> list[dict]:
             return [{"id": s.code, "title": s.title, "isKids": s.is_child} for s in stored]
     except Exception:
         pass
-    catalog_prs = _catalog_presentation()
-    handler = CatalogHandler(catalog_prs)
-    # Access internal catalog mapping code -> Song
-    catalog = handler._catalog  # noqa: SLF001 - same codebase, no public accessor yet
-    items = []
-    for code in sorted(catalog.songs.keys()):
-        song = catalog.songs[code]
-        items.append({"id": code, "title": song.title, "isKids": song.is_child})
-    return items
+    # JSON backup: readable diff, offline copy of the SQLite replica.
+    try:
+        import json
+
+        from paths import resource_path
+
+        backup = resource_path("data/songs.json")
+        if backup.exists():
+            entries = json.loads(backup.read_text(encoding="utf-8"))
+            items = [
+                {
+                    "id": str(e.get("code", e.get("id", ""))).upper(),
+                    "title": str(e.get("title", "")),
+                    "isKids": bool(e.get("is_child", e.get("isKids", False))),
+                }
+                for e in entries
+                if str(e.get("title", "")).strip()
+            ]
+            if items:
+                return items
+    except Exception:
+        pass
+    raise HTTPException(status_code=500, detail="Catálogo vazio: sem réplica SQLite nem backup data/songs.json")
 
 
 @app.get("/api/songs")
@@ -216,10 +223,8 @@ def generate(payload: dict) -> FileResponse:
     for path in (template, bible):
         if not path.exists():
             raise HTTPException(status_code=500, detail=f"Ficheiro não encontrado: {path}")
-    # Catálogo PPTX legado: letras vêm do SQLite; chave 'songs' ignorada se ausente.
-    catalog = resource_path(files.get("songs", "data/ICPC_Canticos.pptx"))
-
-    args = Namespace(template=str(template), catalog=str(catalog), bible=str(bible))
+    # Letras vêm do SQLite (com fallback data/songs.json); chave 'songs' legada ignorada.
+    args = Namespace(template=str(template), bible=str(bible))
     with tempfile.TemporaryDirectory(prefix="icpc-") as tmp:
         # Engine saves to data.output_file in CWD; run isolated then move.
         prev_cwd = os.getcwd()

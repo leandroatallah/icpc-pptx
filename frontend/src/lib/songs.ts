@@ -21,17 +21,90 @@ export interface SongLyrics {
   paragraphs: string[];
 }
 
+interface LocalSong {
+  code?: string;
+  id?: string | number;
+  title: string;
+  lyrics_text?: string;
+  lyrics?: string;
+  is_child?: boolean;
+  isKids?: boolean;
+}
+
+let localCache: LocalSong[] | null = null;
+
+async function loadLocalSongs(): Promise<LocalSong[]> {
+  if (localCache) return localCache;
+  const res = await fetch(`${import.meta.env.BASE_URL}data/songs.json`);
+  if (!res.ok) throw new Error(`Backup offline indisponível (${res.status})`);
+  const raw = (await res.json()) as LocalSong[];
+  localCache = Array.isArray(raw) ? raw : [];
+  return localCache;
+}
+
+function localCode(e: LocalSong): string {
+  return String(e.code ?? e.id ?? "").toUpperCase();
+}
+
+function localLyrics(e: LocalSong): string {
+  return String(e.lyrics_text ?? e.lyrics ?? "");
+}
+
+function localFold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export async function searchSongs(query: string, limit = 8): Promise<SongCatalogEntry[]> {
-  const res = await fetch(`/api/songs?q=${encodeURIComponent(query)}&limit=${limit}`);
-  if (!res.ok) throw new Error(`Busca falhou (${res.status})`);
-  const items = (await res.json()) as Array<{ id: string; title: string; isKids?: boolean }>;
-  return items.map((e) => ({ id: e.id, title: e.title }));
+  try {
+    const res = await fetch(`/api/songs?q=${encodeURIComponent(query)}&limit=${limit}`);
+    if (res.ok) {
+      const items = (await res.json()) as Array<{ id: string; title: string; isKids?: boolean }>;
+      if (Array.isArray(items) && items.length > 0) {
+        return items.map((e) => ({ id: e.id, title: e.title }));
+      }
+    }
+  } catch {
+    // backend offline: fall through to local JSON backup
+  }
+  const all = await loadLocalSongs();
+  const q = localFold(query.trim());
+  const hits = (q
+    ? all.filter(
+        (e) =>
+          localFold(e.title).includes(q) ||
+          localFold(localLyrics(e)).includes(q) ||
+          localCode(e).toLowerCase() === q,
+      )
+    : all
+  ).slice(0, limit);
+  return hits.map((e) => ({ id: localCode(e), title: e.title }));
 }
 
 export async function loadLyrics(code: string): Promise<SongLyrics> {
-  const res = await fetch(`/api/songs/${encodeURIComponent(code)}`);
-  if (!res.ok) throw new Error(`Cântico não encontrado (${res.status})`);
-  return (await res.json()) as SongLyrics;
+  try {
+    const res = await fetch(`/api/songs/${encodeURIComponent(code)}`);
+    if (res.ok) return (await res.json()) as SongLyrics;
+  } catch {
+    // backend offline: fall through to local JSON backup
+  }
+  const all = await loadLocalSongs();
+  const want = code.trim().toUpperCase();
+  const hit = all.find((e) => localCode(e) === want);
+  if (!hit) throw new Error(`Cântico não encontrado (${code})`);
+  const lyrics_text = localLyrics(hit);
+  return {
+    id: localCode(hit),
+    title: hit.title,
+    isKids: Boolean(hit.is_child ?? hit.isKids ?? localCode(hit).startsWith("C")),
+    lyrics_text,
+    paragraphs: lyrics_text
+      .split("\n\n")
+      .map((p) => p.trim())
+      .filter(Boolean),
+  };
 }
 
 async function currentIdToken(): Promise<string | null> {

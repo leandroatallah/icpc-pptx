@@ -1,7 +1,6 @@
 {
   "files": {
     "template": "data/ICPC_Culto_Dominical_Template.pptx",
-    "songs": "data/ICPC_Canticos.pptx",
     "bible": "data/acf.json"
   },
   "data": {

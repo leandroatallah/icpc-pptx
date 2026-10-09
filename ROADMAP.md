@@ -6,7 +6,7 @@ Evidence from current tree. File refs are exact.
 
 ### 1. Frontend still uses mock catalog — DONE; backend real catalog unused
 - `frontend/src/lib/catalog.ts:5-11` fetches `public/data/songs.mock.json` (242 lines, mostly placeholder titles `Cântico 1`, `Cântico 2`).
-- `backend/api.py:GET /api/catalog` already indexes real `data/ICPC_Canticos.pptx` (69 songs: 57 adult + 12 kids, verified), but no frontend caller.
+- `backend/api.py:GET /api/catalog` served SQLite/JSON backup (69 songs: 57 adult + 12 kids, verified; PPTX archive since removed), but no frontend caller.
 - Consequence: `App.tsx:catalogIds` validates against mock IDs, so real songs can be rejected and mock IDs can pass validation then fail at generation (`Catalog.get_song` raises `KeyError` → HTTP 500, Portuguese message lost).
 - Do:
   - `loadCatalog()` tries `GET /api/catalog` first, falls back to mock JSON offline; keep `fold()` accent-insensitive search unchanged.

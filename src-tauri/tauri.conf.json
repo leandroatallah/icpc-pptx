@@ -17,7 +17,7 @@
     "active": true,
     "targets": "all",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png"],
-    "resources": ["../data/ICPC_Culto_Dominical_Template.pptx", "../data/ICPC_Canticos.pptx", "../data/acf.json"],
+    "resources": ["../data/ICPC_Culto_Dominical_Template.pptx", "../data/acf.json", "../data/songs.json", "../data/songs.db"],
     "externalBin": ["binaries/icpc-engine"]
   }
 }

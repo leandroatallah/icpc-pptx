@@ -1,6 +1,6 @@
 # AGENTS.md — ICPC PPTX (monorepo)
 
-Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `backend/` (Python FastAPI + PresentationEngine) generates PPTX; `data/` single source (Template/Canticos/acf.json); `shared/schema.json` canonical contract; `src-tauri/` desktop shell. UI language: Portuguese. Code keys: English; user-visible values: Portuguese.
+Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `backend/` (Python FastAPI + PresentationEngine) generates PPTX; `data/` single source (Template/songs.json+songs.db/acf.json); `shared/schema.json` canonical contract; `src-tauri/` desktop shell. UI language: Portuguese. Code keys: English; user-visible values: Portuguese.
 
 ## Commands
 

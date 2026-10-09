@@ -2,7 +2,6 @@ import type { Block, FormState } from "./types";
 
 export const FILES = {
   template: "data/ICPC_Culto_Dominical_Template.pptx",
-  songs: "data/ICPC_Canticos.pptx",
   bible: "data/acf.json",
 } as const;
 

@@ -18,34 +18,38 @@ from pptx import Presentation  # noqa: E402
 
 from model.input import Input, slugify  # noqa: E402
 from engine.presentation_engine import PresentationEngine  # noqa: E402
-from operations.catalog_handler import CatalogHandler  # noqa: E402
 from songs_store import SongText, get_song, init_db, list_songs, upsert_local  # noqa: E402
 
 
 class CatalogTest(unittest.TestCase):
+    """Song backup contract: data/songs.json is the offline source of truth."""
+
     @classmethod
     def setUpClass(cls):
-        prs = Presentation(str(ROOT / "data" / "ICPC_Canticos.pptx"))
-        cls.catalog = CatalogHandler(prs)._catalog
+        import json
+
+        backup = ROOT / "data" / "songs.json"
+        cls.entries = json.loads(backup.read_text(encoding="utf-8"))
+        cls.by_code = {
+            str(e.get("code", e.get("id", ""))).strip().upper(): e for e in cls.entries
+        }
 
     def test_counts(self):
-        self.assertGreaterEqual(self.catalog.total, 60)
-        self.assertGreater(self.catalog.total_adult, 0)
-        self.assertGreater(self.catalog.total_child, 0)
+        total = len(self.entries)
+        adult = sum(1 for e in self.entries if not e.get("is_child", e.get("isKids", False)))
+        child = total - adult
+        self.assertGreaterEqual(total, 60)
+        self.assertGreater(adult, 0)
+        self.assertGreater(child, 0)
 
     def test_known_songs_resolvable(self):
-        self.assertTrue(self.catalog.get_song("A23").title)
-        self.assertTrue(self.catalog.get_song("C3").title)
+        self.assertTrue(str(self.by_code["A23"].get("title", "")).strip())
+        self.assertTrue(str(self.by_code["C3"].get("title", "")).strip())
+        self.assertTrue(str(self.by_code["A23"].get("lyrics_text", "")).strip())
 
-    def test_last_song_flushed(self):
-        codes = sorted(self.catalog.songs.keys())
-        self.assertIn("C9", codes)
-        self.assertTrue(self.catalog.songs["C9"].slide_idxs)
-
-    def test_slide_idxs_cover_lyrics(self):
-        # Header slide ("CÂNTICO Axx") excluded; lyrics slides only.
-        for code in ("A23", "C3"):
-            self.assertGreater(len(self.catalog.songs[code].slide_idxs), 0)
+    def test_last_song_present(self):
+        self.assertIn("C9", self.by_code)
+        self.assertTrue(str(self.by_code["C9"].get("title", "")).strip())
 
 
 def _program_data(*blocks, title="18º Domingo após o Pentecoste"):
@@ -107,7 +111,6 @@ class GenerationTest(unittest.TestCase):
         )
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            catalog=str(ROOT / "data" / "ICPC_Canticos.pptx"),
             bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
@@ -144,7 +147,7 @@ class SongsStoreTest(unittest.TestCase):
             self.assertEqual(len(list_songs("tres", path=db)), 1)
             self.assertEqual(len(list_songs("inexistente", path=db)), 0)
 
-    def test_engine_prefers_text_over_pptx(self):
+    def test_engine_reads_text_store(self):
         with tempfile.TemporaryDirectory(prefix="icpc-eng-") as tmp:
             db = Path(tmp) / "songs.db"
             init_db(db)
@@ -159,7 +162,6 @@ class SongsStoreTest(unittest.TestCase):
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-                    catalog=str(ROOT / "data" / "ICPC_Canticos.pptx"),
                     bible=str(ROOT / "data" / "acf.json"),
                 )
                 prev_cwd = os.getcwd()
@@ -241,6 +243,59 @@ class SongsStoreTest(unittest.TestCase):
                         os.chdir(prev_cwd)
             finally:
                 os.environ.pop("ICPC_SONGS_DB", None)
+
+
+class SongsJsonBackupTest(unittest.TestCase):
+    def test_export_import_roundtrip(self):
+        import json
+
+        from songs_store import export_to_json, import_from_json
+
+        with tempfile.TemporaryDirectory(prefix="icpc-json-") as tmp:
+            db = Path(tmp) / "songs.db"
+            upsert_local(
+                SongText(code="A99", title="Três Coisas", lyrics_text="verso um\n\nverso dois"),
+                path=db,
+            )
+            backup = Path(tmp) / "songs.json"
+            self.assertEqual(export_to_json(backup=backup, path=db), 1)
+            entries = json.loads(backup.read_text(encoding="utf-8"))
+            self.assertEqual(entries[0]["code"], "A99")
+            db2 = Path(tmp) / "reseed.db"
+            self.assertEqual(import_from_json(backup=backup, path=db2), 1)
+            self.assertEqual(get_song("a99", path=db2).title, "Três Coisas")
+
+    def test_legacy_mock_shape_imports(self):
+        import json
+
+        from songs_store import import_from_json
+
+        with tempfile.TemporaryDirectory(prefix="icpc-json-") as tmp:
+            backup = Path(tmp) / "legacy.json"
+            backup.write_text(
+                json.dumps([{"id": 23, "title": "Legado"}]), encoding="utf-8"
+            )
+            db = Path(tmp) / "songs.db"
+            self.assertEqual(import_from_json(backup=backup, path=db), 1)
+            self.assertEqual(get_song("A23", path=db).title, "Legado")
+
+    def test_custom_path_never_autoseeds(self):
+        # Isolated fixtures stay empty even when a JSON backup exists.
+        import json
+
+        with tempfile.TemporaryDirectory(prefix="icpc-json-") as tmp:
+            backup = Path(tmp) / "songs.json"
+            backup.write_text(
+                json.dumps([{"code": "A1", "title": "Um", "lyrics_text": "x"}]),
+                encoding="utf-8",
+            )
+            os.environ["ICPC_SONGS_JSON"] = str(backup)
+            try:
+                db = Path(tmp) / "isolated.db"
+                self.assertIsNone(get_song("A1", path=db))
+                self.assertEqual(list_songs(path=db), [])
+            finally:
+                os.environ.pop("ICPC_SONGS_JSON", None)
 
 
 class AuthStatusTest(unittest.TestCase):

@@ -20,10 +20,28 @@ export async function loadCatalog(): Promise<SongCatalogEntry[]> {
   } catch {
     // backend offline (static hosting): fall back to bundled mock
   }
-  const res = await fetch(`${import.meta.env.BASE_URL}data/songs.mock.json`);
-  if (!res.ok) throw new Error(`Falha ao carregar catálogo (${res.status})`);
-  cache = (await res.json()) as SongCatalogEntry[];
-  return cache;
+  // Full JSON backup (with lyrics for offline browsing) first, legacy titles-only mock last.
+  for (const file of ["data/songs.json", "data/songs.mock.json"]) {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}${file}`);
+      if (!res.ok) continue;
+      const raw = (await res.json()) as Array<{
+        id?: number | string;
+        code?: string;
+        title: string;
+      }>;
+      if (Array.isArray(raw) && raw.length > 0) {
+        cache = raw.map((e) => ({
+          id: e.code ?? e.id ?? "",
+          title: e.title,
+        })) as SongCatalogEntry[];
+        return cache;
+      }
+    } catch {
+      // try next fallback file
+    }
+  }
+  throw new Error("Falha ao carregar catálogo offline");
 }
 
 /** Lowercase + strip diacritics so "tres" matches "Três". */
