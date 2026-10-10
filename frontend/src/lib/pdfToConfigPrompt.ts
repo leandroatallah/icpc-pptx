@@ -88,7 +88,7 @@ Use when the PDF song **matches** a registered song (by lyrics or explicit code/
 
 ### Song block — CUSTOM / unknown song (lyrics given in the PDF but NOT in the catalog)
 
-Use when the PDF contains a song's full lyrics but the song is **not** in the registered catalog:
+Use when the PDF contains a song's lyrics but the song is **not** in the registered catalog. Transcribe only the lyrics needed for this church reunion's non-commercial service config. Do not use or present them for sale, advertising, monetized distribution, or any other commercial purpose. A non-commercial purpose does not itself establish copyright permission; do not make legal claims in the JSON.
 
 \`\`\`json
 {
@@ -122,7 +122,7 @@ Use when the PDF contains a song's full lyrics but the song is **not** in the re
 }
 \`\`\`
 
-- \`reference\` is the Bible reference in the usual short form (book abbreviation + chapter:verses). If the PDF spells out the reference, shorten it to the common abbreviation.
+- Preserve Bible book names in full; never abbreviate them. For example, write \`Salmo 23:1-6\`, not \`Sl. 23:1-6\`. Keep the chapter and verse notation as shown in the PDF, while spelling out any abbreviated book name.
 
 ### Text block
 
@@ -162,6 +162,8 @@ Use when the PDF contains a song's full lyrics but the song is **not** in the re
 
 ## SONG MATCHING RULES
 
+Any lyrics copied into the resulting JSON are only for this non-commercial church reunion/service config, not for sale, advertising, or monetized distribution. Do not add copyright commentary to the JSON; do not claim that non-commercial use automatically grants permission.
+
 You have the complete registered catalog (codes + titles + lyrics) below. Use it to decide, for each song in the PDF, whether to emit a catalog song block (\`songId\` = code) or a custom song block (\`songId: null\` + \`customTitle\` + \`paragraphs\`).
 
 1. If the PDF **explicitly states the song code** (e.g. "A15" or "C3"), emit a catalog song block with that \`songId\`. Still double-check that the code exists in the catalog; if the stated code is not present, treat the song as custom.
@@ -190,7 +192,7 @@ The following is the **complete** list of songs known to the system. Use it for 
    a. Try to identify the song by code or by lyrics against the catalog.
    b. If matched → emit a catalog \`song\` block with \`songId\` = code.
    c. If not matched → emit a custom \`song\` block with \`songId: null\`, the PDF title as \`customTitle\`, and the PDF lyrics split into \`paragraphs\`.
-4. For each reading → emit a \`reading\` block with the reference.
+4. For each reading → emit a \`reading\` block with the full, unabbreviated Bible book name in the reference (for example, \`Salmo 23:1-6\`, never \`Sl. 23:1-6\`).
 5. For each text slide → emit a \`text\` block. Prefer the canonical preset wording when the PDF matches a known preset; otherwise use the PDF wording.
 6. For the supper → emit a \`supper\` block.
 7. Assemble the \`program\` array in exact service order.
