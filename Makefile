@@ -56,6 +56,10 @@ import-songs-json: ## Reseed SQLite replica from JSON backup (no PPTX needed)
 check-songs-json: ## CI: fail if JSON backup is stale vs SQLite
 	$(PY) backend/seed_songs.py --check-json
 
+clean: ## Remove build outputs + venv
+	rm -rf frontend/dist backend/__pycache__ backend/*/__pycache__
+	rm -f backend/ICPC_Culto_Dominical_*.pptx
+
 pdf-to-prompt: ## Print the reusable PDF→config prompt with the current song catalog; copy it to the macOS clipboard
 	@$(PY) backend/pdf_to_prompt.py
 
