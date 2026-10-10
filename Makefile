@@ -1,4 +1,4 @@
-.PHONY: install dev dev-backend dev-frontend build start cli smoke clean help
+.PHONY: install dev dev-backend dev-frontend build start cli smoke clean help pdf-to-prompt
 
 VENV ?= backend/.venv
 VENV_ABS := $(CURDIR)/$(VENV)
@@ -55,6 +55,9 @@ import-songs-json: ## Reseed SQLite replica from JSON backup (no PPTX needed)
 
 check-songs-json: ## CI: fail if JSON backup is stale vs SQLite
 	$(PY) backend/seed_songs.py --check-json
+
+pdf-to-prompt: ## Print the reusable PDF→config prompt with the current song catalog; copy it to the macOS clipboard
+	@$(PY) backend/pdf_to_prompt.py
 
 clean: ## Remove build outputs + venv
 	rm -rf frontend/dist backend/__pycache__ backend/*/__pycache__
