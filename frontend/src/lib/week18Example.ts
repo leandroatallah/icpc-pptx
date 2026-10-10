@@ -9,8 +9,14 @@ function song(songId: number, isKids = false): Block {
   return { id: uid(), type: "song", songId, isKids, isBlank: false };
 }
 
-function text(body: string, title?: string): Block {
-  return { id: uid(), type: "text", body, ...(title ? { title } : {}) };
+function text(body: string, title?: string, subtitle?: string): Block {
+  return {
+    id: uid(),
+    type: "text",
+    body,
+    ...(title ? { title } : {}),
+    ...(subtitle ? { subtitle } : {}),
+  };
 }
 
 /** Initial state mirroring the week-18 PPTX order (layout reference only). */
@@ -27,7 +33,7 @@ export function week18Example(): FormState {
       song(30),
       song(45),
       song(51),
-      { id: uid(), type: "title", title: "ORAÇÃO COM AS CRIANÇAS", subtitle: "até 9 anos" },
+      { id: uid(), type: "text", title: "ORAÇÃO COM AS CRIANÇAS", subtitle: "até 9 anos", body: "" },
       song(3, true),
       song(5, true),
       text("Mensagem bíblica", "Mensagem"),

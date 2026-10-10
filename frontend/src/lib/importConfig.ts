@@ -42,16 +42,19 @@ function toBlock(item: unknown): Block {
     case "reading":
       return { id: uid(), type: "reading", reference: String(r.reference ?? "") };
     case "title":
+      // Formato antigo: bloco "title" funde-se no bloco único "text".
       return {
         id: uid(),
-        type: "title",
-        title: String(r.title ?? ""),
+        type: "text",
         subtitle: typeof r.subtitle === "string" ? r.subtitle : "",
+        title: String(r.title ?? ""),
+        body: typeof r.body === "string" ? r.body : "",
       };
     case "text":
       return {
         id: uid(),
         type: "text",
+        subtitle: typeof r.subtitle === "string" ? r.subtitle : "",
         title: typeof r.title === "string" ? r.title : "",
         body: String(r.body ?? ""),
       };
@@ -60,6 +63,17 @@ function toBlock(item: unknown): Block {
         id: uid(),
         type: "supper",
         notes: typeof r.notes === "string" ? r.notes : "",
+      };
+    case "kyrie":
+      // Formato antigo: bloco "kyrie" vira o cântico Kyrie (A3).
+      return {
+        id: uid(),
+        type: "song",
+        songId: "A3",
+        customTitle: "",
+        paragraphs: undefined,
+        isKids: false,
+        isBlank: false,
       };
     default:
       throw new Error(`Tipo de bloco desconhecido: "${r.type}".`);

@@ -34,10 +34,13 @@ export function validateBlock(b: Block, catalogIds: Set<string>): string[] {
     }
     case "reading":
       return b.reference.trim() ? [] : ["Leitura precisa de referência."];
-    case "title":
-      return b.title.trim() ? [] : ["Título do bloco é obrigatório."];
-    case "text":
-      return b.body.trim() ? [] : ["Texto do bloco está vazio."];
+    case "text": {
+      const hasTitle = (b.title ?? "").trim() !== "";
+      const hasSubtitle = (b.subtitle ?? "").trim() !== "";
+      const hasBody = b.body.trim() !== "";
+      if (!hasTitle && !hasSubtitle && !hasBody) return ["Texto do bloco está vazio."];
+      return [];
+    }
     case "supper":
       return [];
   }

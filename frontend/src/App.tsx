@@ -10,7 +10,7 @@ import PptxPreviewModal, { type PptxPreviewData } from "./components/PptxPreview
 import SongAdmin from "./components/SongAdmin";
 import TemplateMenu from "./components/TemplateMenu";
 import { buildConfig, toJson } from "./lib/buildConfig";
-import { createBlock, emptyForm } from "./lib/blocks";
+import { createBlock, createPreset, emptyForm } from "./lib/blocks";
 import { clearCatalogCache, loadCatalog } from "./lib/catalog";
 import { firebaseConfigured, getFirebaseAuth } from "./lib/firebase";
 import { downloadBlob, generatePptx } from "./lib/generatePptx";
@@ -84,6 +84,9 @@ export default function App() {
 
   const addBlock = (type: BlockType) =>
     setState((s) => ({ ...s, program: [...s.program, createBlock(type)] }));
+
+  const addPreset = (key: string) =>
+    setState((s) => ({ ...s, program: [...s.program, createPreset(key)] }));
 
   const generateAndPreviewPptx = async () => {
     if (generating) return;
@@ -246,7 +249,7 @@ export default function App() {
                 </button>
               )}
             </div>
-            <TemplateMenu onAdd={addBlock} disabled={syncing} />
+            <TemplateMenu onAdd={addBlock} onAddPreset={addPreset} disabled={syncing} />
             {confirmClear && state.program.length > 0 && (
               <div className="mt-2 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3">
                 <p className="text-sm font-medium text-amber-900" role="alert">

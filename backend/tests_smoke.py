@@ -91,6 +91,14 @@ class InputProgramTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             Input.from_dict({"week": 18, "music": [1], "child_music": []})
 
+    def test_legacy_title_block_migrates_to_text(self):
+        data = Input.from_dict(
+            _program_data({"type": "title", "title": "ORAÇÃO", "subtitle": "até 9 anos"})
+        )
+        self.assertEqual(data.program[0].type, "text")
+        self.assertEqual(data.program[0].title, "ORAÇÃO")
+        self.assertEqual(data.program[0].subtitle, "até 9 anos")
+
     def test_rejects_unknown_block(self):
         with self.assertRaises(ValueError):
             Input.from_dict(_program_data({"type": "video", "src": "x"}))
@@ -102,8 +110,8 @@ class GenerationTest(unittest.TestCase):
             _program_data(
                 {"type": "song", "songId": 23, "isKids": False},
                 {"type": "reading", "reference": "Rm 8:28-30"},
-                {"type": "title", "title": "ORAÇÃO COM AS CRIANÇAS", "subtitle": "até 9 anos"},
-                {"type": "text", "title": "Oração", "body": "Oração de Adoração"},
+                {"type": "text", "title": "ORAÇÃO COM AS CRIANÇAS", "subtitle": "até 9 anos", "body": ""},
+                {"type": "text", "title": "Oração", "subtitle": "Salmo 95", "body": "Oração de Adoração"},
                 {"type": "song", "songId": None, "isKids": False,
                  "customTitle": "Livre", "paragraphs": ["verso um", "verso dois"]},
                 {"type": "supper", "notes": "Celebração da Ceia"},
@@ -128,10 +136,332 @@ class GenerationTest(unittest.TestCase):
                         if hasattr(shape, "text") and shape.text:
                             if "<$week>" in shape.text or "<read" in shape.text:
                                 remnants.append(shape.text)
+                            if "<$title>" in shape.text or "<$body>" in shape.text:
+                                remnants.append(shape.text)
+                            if "<$subtitle>" in shape.text or "<$text>" in shape.text:
+                                remnants.append(shape.text)
                 self.assertEqual(remnants, [])
                 self.assertIsInstance(warnings, list)
             finally:
                 os.chdir(prev_cwd)
+
+    def test_reading_renders_reference_only_with_subtitle(self):
+        """No biblical text: one slide with LEITURA ALTERNADA + reference."""
+        data = Input.from_dict(_program_data({"type": "reading", "reference": "Rm 8:28-30"}))
+        args = Namespace(
+            template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+            bible=str(ROOT / "data" / "acf.json"),
+        )
+        prev_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory(prefix="icpc-reading-") as tmp:
+            os.chdir(tmp)
+            try:
+                warnings = PresentationEngine(args).generate(data)
+                prs = Presentation(str(Path(tmp) / data.output_file))
+                self.assertEqual(len(prs.slides), 2)  # cover + reference slide
+                blob = "\n".join(
+                    shape.text
+                    for slide in prs.slides
+                    for shape in slide.shapes
+                    if hasattr(shape, "text") and shape.text
+                )
+                self.assertIn("LEITURA ALTERNADA", blob)
+                self.assertIn("Rm 8:28-30", blob)
+                # Verse body from data/acf.json must not be rendered.
+                self.assertNotIn("E sabemos que todas as coisas", blob)
+                self.assertNotIn("<$subtitle>", blob)
+                self.assertNotIn("<$title>", blob)
+                self.assertNotIn("<$text>", blob)
+                self.assertEqual(warnings, [])
+            finally:
+                os.chdir(prev_cwd)
+
+    def test_unified_text_slide_single_slide_per_combination(self):
+        variants = [
+            {"type": "text", "title": "Só Título", "subtitle": "", "body": ""},
+            {"type": "text", "title": "Com Sub", "subtitle": "até 9 anos", "body": ""},
+            {"type": "text", "title": "Cheio", "subtitle": "Kicker", "body": "Corpo do texto"},
+            {"type": "text", "title": "", "subtitle": "", "body": "Só corpo"},
+        ]
+        data = Input.from_dict(_program_data(*variants))
+        args = Namespace(
+            template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+            bible=str(ROOT / "data" / "acf.json"),
+        )
+        prev_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory(prefix="icpc-text-") as tmp:
+            os.chdir(tmp)
+            try:
+                warnings = PresentationEngine(args).generate(data)
+                prs = Presentation(str(Path(tmp) / data.output_file))
+                # 1 cover + 1 slide per text block, whatever the field combination.
+                self.assertEqual(len(prs.slides), 1 + len(variants))
+                blob = "\n".join(
+                    shape.text
+                    for slide in prs.slides
+                    for shape in slide.shapes
+                    if hasattr(shape, "text") and shape.text
+                )
+                for needle in ("Só Título", "Com Sub", "até 9 anos", "Cheio", "Corpo do texto", "Só corpo"):
+                    self.assertIn(needle, blob)
+                for key in ("<$title>", "<$subtitle>", "<$text>", "<$body>"):
+                    self.assertNotIn(key, blob)
+                self.assertIsInstance(warnings, list)
+            finally:
+                os.chdir(prev_cwd)
+
+    def test_multiline_title_lifts_above_body(self):
+        from engine.presentation_engine import TITLE_LINE_H
+        template = str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx")
+        lib = Presentation(template)
+        lib_tops = {}
+        for shape in lib.slides[1].shapes:
+            if hasattr(shape, "text") and shape.text:
+                lib_tops[shape.text.strip()] = shape.top
+        data = Input.from_dict(
+            _program_data(
+                {"type": "text", "title": "Pai Nosso e\nBênção Apostólica", "body": "II Cor 13.13"},
+                {"type": "text", "title": "Uma linha só", "body": "Corpo intacto"},
+            )
+        )
+        args = Namespace(template=template, bible=str(ROOT / "data" / "acf.json"))
+        prev_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory(prefix="icpc-lift-") as tmp:
+            os.chdir(tmp)
+            try:
+                warnings = PresentationEngine(args).generate(data)
+                prs = Presentation(str(Path(tmp) / data.output_file))
+                self.assertEqual(len(prs.slides), 3)  # cover + 2
+                multi = prs.slides[1]
+                single = prs.slides[2]
+
+                def tops(slide):
+                    out = {}
+                    for shape in slide.shapes:
+                        if hasattr(shape, "text") and shape.text.strip():
+                            out[shape.text.strip().split("\n")[0][:12]] = shape.top
+                    return out
+
+                mt, st = tops(multi), tops(single)
+                multi_title = next(v for k, v in mt.items() if "Pai Nosso" in k or "Pai" in k)
+                multi_body = next(v for k, v in mt.items() if "II Cor" in k)
+                single_title = next(v for k, v in st.items() if "Uma linha" in k)
+                single_body = next(v for k, v in st.items() if "Corpo" in k)
+                # Multiline title moved up; body untouched.
+                self.assertLess(multi_title, lib_tops["<$title>"])
+                self.assertEqual(multi_body, lib_tops["<$text>"])
+                # Estimated title bottom clears the body top.
+                self.assertLessEqual(multi_title + 2 * TITLE_LINE_H, multi_body)
+                # Single-line title keeps template geometry.
+                self.assertEqual(single_title, lib_tops["<$title>"])
+                self.assertEqual(single_body, lib_tops["<$text>"])
+                self.assertIsInstance(warnings, list)
+            finally:
+                os.chdir(prev_cwd)
+
+
+    def test_kyrie_legacy_block_renders_prefill_song(self):
+        """Template lost its Kyrie slides: legacy `kyrie` becomes the A3 song."""
+        data = Input.from_dict(_program_data({"type": "kyrie"}))
+        self.assertEqual(data.program[0].type, "song")
+        self.assertEqual(data.program[0].catalog_code(), "A3")
+        data = Input.from_dict(
+            _program_data(
+                {"type": "kyrie"},
+                {"type": "song", "songId": None, "isKids": False,
+                 "customTitle": "Livre", "paragraphs": ["verso um"]},
+            )
+        )
+        args = Namespace(
+            template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+            bible=str(ROOT / "data" / "acf.json"),
+        )
+        prev_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory(prefix="icpc-kyrie-") as tmp:
+            os.chdir(tmp)
+            try:
+                PresentationEngine(args).generate(data)
+                prs = Presentation(str(Path(tmp) / data.output_file))
+                from pptx.oxml.ns import qn
+
+                runs = [
+                    run
+                    for slide in prs.slides
+                    for shape in slide.shapes
+                    if getattr(shape, "has_text_frame", False)
+                    for paragraph in shape.text_frame.paragraphs
+                    for run in paragraph.runs
+                    if run.text.strip()
+                ]
+                self.assertTrue(runs)
+                for run in runs:
+                    rpr = run._r.find(qn("a:rPr"))
+                    self.assertIsNotNone(rpr, run.text[:20])
+                    fill = rpr.find(qn("a:solidFill"))
+                    self.assertIsNotNone(fill, run.text[:20])
+                    clr = fill.find(qn("a:srgbClr"))
+                    self.assertIsNotNone(clr, run.text[:20])
+                    self.assertEqual(clr.get("val"), "FFFFFF", run.text[:20])
+                blob = "\n".join(run.text for run in runs)
+                self.assertIn("Kyrie", blob)
+                self.assertNotIn("(cont.)", blob)
+                # Fixed CREDO slides stay in the template, never in the deck.
+                self.assertNotIn("Creio em Deus", blob)
+            finally:
+                os.chdir(prev_cwd)
+
+    def test_supper_renders_via_text_slide_without_warning(self):
+        """Template has no Ceia slide: supper uses the keyed text slide."""
+        data = Input.from_dict(
+            _program_data(
+                {"type": "supper", "notes": "Celebração da Ceia"},
+                {"type": "supper", "notes": "Celebre com as famílias"},
+            )
+        )
+        args = Namespace(
+            template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+            bible=str(ROOT / "data" / "acf.json"),
+        )
+        prev_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory(prefix="icpc-supper-") as tmp:
+            os.chdir(tmp)
+            try:
+                warnings = PresentationEngine(args).generate(data)
+                prs = Presentation(str(Path(tmp) / data.output_file))
+                self.assertEqual(len(prs.slides), 3)  # cover + 2 ceia slides
+                blob = "\n".join(
+                    shape.text
+                    for slide in prs.slides
+                    for shape in slide.shapes
+                    if hasattr(shape, "text") and shape.text
+                )
+                self.assertEqual(warnings, [])
+                self.assertNotIn("<$title>", blob)
+                self.assertNotIn("<$subtitle>", blob)
+                self.assertNotIn("<$text>", blob)
+                self.assertNotIn("Creio em Deus", blob)  # CREDO slides stay unused
+
+                def texts(slide):
+                    return [
+                        s.text.strip()
+                        for s in slide.shapes
+                        if hasattr(s, "text") and s.text.strip()
+                    ]
+
+                # Prefill notes just repeat the title -> title only, no duplicate.
+                self.assertEqual(texts(prs.slides[1]), ["Celebração da Ceia do Senhor"])
+                # Custom notes become the body under the fixed title.
+                first = texts(prs.slides[2])
+                self.assertIn("Celebração da Ceia do Senhor", first)
+                self.assertIn("Celebre com as famílias", first)
+            finally:
+                os.chdir(prev_cwd)
+
+    def test_multiline_body_uses_br_breaks(self):
+        data = Input.from_dict(
+            _program_data(
+                {"type": "song", "songId": None, "isKids": False,
+                 "customTitle": "Livre", "paragraphs": ["verso um\nlinha dois"]},
+                {"type": "text", "title": "Oração", "body": "linha a\nlinha b"},
+            )
+        )
+        args = Namespace(
+            template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+            bible=str(ROOT / "data" / "acf.json"),
+        )
+        prev_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory(prefix="icpc-br-") as tmp:
+            os.chdir(tmp)
+            try:
+                PresentationEngine(args).generate(data)
+                prs = Presentation(str(Path(tmp) / data.output_file))
+                from pptx.oxml.ns import qn
+
+                br_count = 0
+                for slide in prs.slides:
+                    for shape in slide.shapes:
+                        if not shape.has_text_frame:
+                            continue
+                        for paragraph in shape.text_frame.paragraphs:
+                            for run in paragraph.runs:
+                                self.assertNotIn("\n", run.text)
+                                self.assertNotIn("\r", run.text)
+                            p_elm = paragraph._p
+                            for r_elm in p_elm.findall(qn("a:r")):
+                                # Schema: single <a:t> per run, no <a:br/> inside runs.
+                                self.assertLessEqual(len(r_elm.findall(qn("a:t"))), 1)
+                                self.assertEqual(r_elm.findall(qn("a:br")), [])
+                            br_count += len(p_elm.findall(qn("a:br")))
+                # 1 break (song body) + 1 break (text body).
+                self.assertEqual(br_count, 2)
+            finally:
+                os.chdir(prev_cwd)
+
+    def test_song_title_slide_numbering_and_clean_package(self):
+        from songs_store import SongText, init_db, upsert_local
+
+        with tempfile.TemporaryDirectory(prefix="icpc-title-") as tmp:
+            db = Path(tmp) / "songs.db"
+            init_db(db)
+            upsert_local(
+                SongText(code="A23", title="Sinceridade", lyrics_text="p1\nl1\n\np2\nl2"),
+                path=db,
+            )
+            upsert_local(
+                SongText(code="C3", title="Leia", lyrics_text="só um"),
+                path=db,
+            )
+            os.environ["ICPC_SONGS_DB"] = str(db)
+            try:
+                data = Input.from_dict(
+                    _program_data(
+                        {"type": "song", "songId": 23, "isKids": False},
+                        {"type": "song", "songId": "C3", "isKids": True},
+                        {"type": "song", "songId": None, "isKids": False,
+                         "customTitle": "Livre", "paragraphs": ["verso um"]},
+                    )
+                )
+                args = Namespace(
+                    template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+                    bible=str(ROOT / "data" / "acf.json"),
+                )
+                prev_cwd = os.getcwd()
+                with tempfile.TemporaryDirectory(prefix="icpc-title-out-") as out:
+                    os.chdir(out)
+                    try:
+                        warnings = PresentationEngine(args).generate(data)
+                        produced = Path(out) / data.output_file
+                        # 1 cover + (1 header + 2) + (1 header + 1) + (1 header + 1).
+                        prs = Presentation(str(produced))
+                        self.assertEqual(len(prs.slides), 8)
+                        blob = "\n".join(
+                            shape.text
+                            for slide in prs.slides
+                            for shape in slide.shapes
+                            if hasattr(shape, "text") and shape.text
+                        )
+                        self.assertIn("CÂNTICO 1", blob)
+                        self.assertIn("CÂNTICO COM AS CRIANÇAS", blob)
+                        self.assertIn("Sinceridade", blob)
+                        self.assertNotIn("<$title>", blob)
+                        self.assertNotIn("<$body>", blob)
+                        self.assertIsInstance(warnings, list)
+                        import zipfile
+                        from collections import Counter
+
+                        names = zipfile.ZipFile(str(produced)).namelist()
+                        dupes = {k: v for k, v in Counter(names).items() if v > 1}
+                        self.assertEqual(dupes, {})
+                        zf = zipfile.ZipFile(str(produced))
+                        for name in names:
+                            if ("slideMaster" in name or "/slideLayouts/" in name) and name.endswith(".xml"):
+                                self.assertNotIn(
+                                    "buChar", zf.read(name).decode("utf-8"), name,
+                                )
+                    finally:
+                        os.chdir(prev_cwd)
+            finally:
+                os.environ.pop("ICPC_SONGS_DB", None)
 
 
 class SongsStoreTest(unittest.TestCase):

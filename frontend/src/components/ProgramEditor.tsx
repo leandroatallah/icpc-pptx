@@ -16,11 +16,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { ReactNode } from "react";
-import { BLOCK_LABELS } from "../lib/blocks";
-import type { Block, SongCatalogEntry } from "../lib/types";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { BLOCK_LABELS, BLOCK_PRESETS, createBlock, createPreset } from "../lib/blocks";
+import type { Block, BlockType, SongCatalogEntry } from "../lib/types";
 import SongBlockEditor from "./blocks/SongBlock";
 import ReadingBlockEditor from "./blocks/ReadingBlock";
-import TitleBlockEditor from "./blocks/TitleBlock";
 import {
   SupperBlockEditor,
   TextBlockEditor,
@@ -59,8 +59,6 @@ function BlockEditor({
       );
     case "reading":
       return <ReadingBlockEditor block={block} onChange={onChange} />;
-    case "title":
-      return <TitleBlockEditor block={block} onChange={onChange} />;
     case "text":
       return <TextBlockEditor block={block} onChange={onChange} />;
     case "supper":
@@ -178,6 +176,91 @@ function CardButton({
   );
 }
 
+const INSERT_TYPES: BlockType[] = ["song", "reading", "text", "supper"];
+
+function InsertSlot({
+  onPick,
+  disabled,
+}: {
+  onPick: (b: Block) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open ]);
+
+  if (disabled) return <div className="h-1" aria-hidden="true" />;
+  return (
+    <div ref={ref} className="group relative flex h-6 items-center justify-center focus-within:opacity-100">
+      <div
+        aria-hidden="true"
+        className={`absolute inset-x-2 top-1/2 -translate-y-1/2 border-t border-dashed border-olive-400 transition-opacity ${
+          open ? "opacity-100" : "opacity-25 group-hover:opacity-100"
+        }`}
+      />
+      <button
+        type="button"
+        title="Adicionar bloco aqui"
+        aria-label="Adicionar bloco aqui"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`relative z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-olive-400 bg-white text-base font-medium leading-none text-olive-700 shadow-sm transition-opacity hover:bg-olive-100 focus-visible:opacity-100 ${
+          open ? "opacity-100" : "opacity-25 group-hover:opacity-100 focus:opacity-100"
+        }`}
+      >
+        +
+      </button>
+      {open && (
+        <div className="absolute left-1/2 top-6 z-20 flex max-w-[90vw] -translate-x-1/2 flex-wrap justify-center gap-1 rounded-lg border border-stone-200 bg-white p-1 opacity-100 shadow-lg">
+          {INSERT_TYPES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              title={BLOCK_LABELS[t]}
+              onClick={() => {
+                onPick(createBlock(t));
+                setOpen(false);
+              }}
+              className="whitespace-nowrap rounded-md px-2 py-1 text-xs hover:bg-olive-100 hover:text-olive-800"
+            >
+              + {BLOCK_LABELS[t]}
+            </button>
+          ))}
+          {BLOCK_PRESETS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              title={p.hint}
+              onClick={() => {
+                onPick(createPreset(p.key));
+                setOpen(false);
+              }}
+              className="whitespace-nowrap rounded-md border border-dashed border-olive-300 px-2 py-1 text-xs text-olive-800 hover:bg-olive-100"
+            >
+              + {p.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ProgramEditor({ program, catalog, blockErrors, onChange, disabled }: Props) {
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -197,6 +280,14 @@ export default function ProgramEditor({ program, catalog, blockErrors, onChange,
     onChange(arrayMove(program, from, to));
   };
 
+  const insertAt = (index: number, block: Block) => {
+    onChange([
+      ...program.slice(0, index),
+      block,
+      ...program.slice(index),
+    ]);
+  };
+
   return (
     <DndContext
       sensors={sensors}
@@ -207,10 +298,13 @@ export default function ProgramEditor({ program, catalog, blockErrors, onChange,
         items={program.map((b) => b.id)}
         strategy={verticalListSortingStrategy}
       >
-        <ul className="space-y-3">
+        <ul className="flex flex-col gap-1">
           {program.map((b, i) => (
+            <Fragment key={b.id}>
+              <li aria-hidden="true" className="list-none">
+                <InsertSlot onPick={(t) => insertAt(i, t)} disabled={disabled} />
+              </li>
             <SortableCard
-              key={b.id}
               block={b}
               index={i}
               total={program.length}
@@ -223,10 +317,15 @@ export default function ProgramEditor({ program, catalog, blockErrors, onChange,
               onMove={move}
               onRemove={() => onChange(program.filter((x) => x.id !== b.id))}
             />
+            </Fragment>
           ))}
-          {program.length === 0 && (
+          {program.length === 0 ? (
             <li className="rounded-lg border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500">
               Nenhum bloco. Adicione abaixo.
+            </li>
+          ) : (
+            <li aria-hidden="true" className="list-none">
+              <InsertSlot onPick={(t) => insertAt(program.length, t)} disabled={disabled} />
             </li>
           )}
         </ul>

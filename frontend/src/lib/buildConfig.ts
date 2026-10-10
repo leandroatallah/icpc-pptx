@@ -19,11 +19,10 @@ function serializeBlock(b: Block): Record<string, unknown> {
       };
     case "reading":
       return { type: "reading", reference: b.reference };
-    case "title":
-      return { type: "title", title: b.title, ...(b.subtitle ? { subtitle: b.subtitle } : {}) };
     case "text":
       return {
         type: "text",
+        ...(b.subtitle ? { subtitle: b.subtitle } : {}),
         ...(b.title ? { title: b.title } : {}),
         body: b.body,
       };

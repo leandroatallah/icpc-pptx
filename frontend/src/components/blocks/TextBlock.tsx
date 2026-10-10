@@ -14,7 +14,13 @@ export function TextBlockEditor({
     <div className="space-y-2">
       <input
         className={inputCls}
-        placeholder="Título (opcional)"
+        placeholder="Subtítulo (ex. até 9 anos)"
+        value={block.subtitle ?? ""}
+        onChange={(e) => onChange({ ...block, subtitle: e.target.value })}
+      />
+      <input
+        className={inputCls}
+        placeholder="Título (ex. ORAÇÃO COM AS CRIANÇAS)"
         value={block.title ?? ""}
         onChange={(e) => onChange({ ...block, title: e.target.value })}
       />

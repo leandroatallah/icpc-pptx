@@ -10,10 +10,8 @@ function describe(b: Block, catalog: SongCatalogEntry[]): string {
     }
     case "reading":
       return b.reference.trim() || "Sem referência";
-    case "title":
-      return b.title.trim() || "Sem título";
     case "text":
-      return b.title?.trim() || b.body.slice(0, 40).trim() || "Texto vazio";
+      return b.title?.trim() || b.body.slice(0, 40).trim() || b.subtitle?.trim() || "Texto vazio";
     case "supper":
       return b.notes?.trim() || "Ceia";
   }

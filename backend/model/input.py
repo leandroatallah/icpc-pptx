@@ -93,19 +93,27 @@ class Input:
         if block_type == "reading":
             return ProgramBlock(type="reading", reference=str(item.get("reference", "") or ""))
         if block_type == "title":
+            # Compat: formato antigo funde-se no bloco único "text".
             return ProgramBlock(
-                type="title",
+                type="text",
                 title=str(item.get("title", "") or ""),
                 subtitle=str(item.get("subtitle", "") or ""),
+                body=str(item.get("body", "") or ""),
             )
         if block_type == "text":
             return ProgramBlock(
                 type="text",
                 title=str(item.get("title", "") or ""),
+                subtitle=str(item.get("subtitle", "") or ""),
                 body=str(item.get("body", "") or ""),
             )
         if block_type == "supper":
             return ProgramBlock(type="supper", notes=str(item.get("notes", "") or ""))
+        if block_type == "kyrie":
+            # Compat: o template não tem mais slides de Kyrie. O Kyrie entra
+            # pelo bloco preenchido (prefill) e equivale ao cântico A3,
+            # exatamente como a importação legada do frontend já faz.
+            return ProgramBlock(type="song", song_id="A3")
         raise ValueError(f"{label}: tipo desconhecido: {block_type!r}.")
 
     def to_dict(self) -> dict[str, Any]:

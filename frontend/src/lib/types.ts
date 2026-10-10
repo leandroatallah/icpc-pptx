@@ -1,7 +1,6 @@
 export type BlockType =
   | "song"
   | "reading"
-  | "title"
   | "text"
   | "supper";
 
@@ -27,14 +26,9 @@ export interface ReadingBlock extends BlockBase {
   reference: string;
 }
 
-export interface TitleBlock extends BlockBase {
-  type: "title";
-  title: string;
-  subtitle?: string;
-}
-
 export interface TextBlock extends BlockBase {
   type: "text";
+  subtitle?: string;
   title?: string;
   body: string;
 }
@@ -47,7 +41,6 @@ export interface SupperBlock extends BlockBase {
 export type Block =
   | SongBlock
   | ReadingBlock
-  | TitleBlock
   | TextBlock
   | SupperBlock;
 

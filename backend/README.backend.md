@@ -69,10 +69,9 @@ JSON canónico com a seguinte estrutura (`shared/schema.json`):
 title: texto livre do culto (preenche a capa; o nome do .pptx deriva do título).
 program: lista ordenada de blocos, cada um com `type`:
 song: `{type:"song", songId, isKids}` — `songId` número (ex: 23 + `isKids:false` => A23), código (ex: "C3") ou `null` para cântico em branco (`customTitle` + `paragraphs[]`).
-reading: `{type:"reading", reference}` — ex: "Rm 8:28-30"; o texto dos versículos é inserido a seguir.
-title: `{type:"title", title, subtitle?}` — slide de secção.
-text: `{type:"text", title?, body}` — slide de texto (ex: orações, ofertório).
-supper: `{type:"supper", notes?}` — copia o slide da Ceia do template nessa posição; a Ceia só acontece se o bloco existir.
+reading: `{type:"reading", reference}` — ex: "Rm 8:28-30"; renderiza só a referência, como bloco de texto com subtítulo "LEITURA ALTERNADA" (sem texto bíblico, por enquanto).
+text: `{type:"text", subtitle?, title?, body}` — bloco único de texto (subtítulo + título + texto); usa o slide 2 do template (chaves `<$subtitle>`/`<$title>`/`<$text>`, centralizado), sempre 1 slide; shapes de campos vazios são removidas; título com mais de uma linha desloca título+subtítulo para cima para não cobrir o texto (como no arquivo da semana 18).
+supper: `{type:"supper", notes?}` — renderiza 1 slide pelo slide de texto do template, com título fixo "Celebração da Ceia do Senhor" (o template não tem mais slide próprio de Ceia); `notes` vira o corpo, a não ser que repita o título. A Ceia só acontece se o bloco existir.
 Exemplo:
 {
 "files": {
