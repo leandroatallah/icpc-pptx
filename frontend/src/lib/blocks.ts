@@ -15,7 +15,7 @@ const uid = () =>
 export function createBlock(type: BlockType): Block {
   switch (type) {
     case "song":
-      return { id: uid(), type, songId: null, isKids: false, isBlank: false };
+      return { id: uid(), type, songId: null, isBlank: false };
     case "reading":
       return { id: uid(), type, reference: "" };
     case "text":
@@ -129,7 +129,7 @@ export const BLOCK_PRESETS: BlockPreset[] = [
     key: "kyrie-cantico",
     label: "Kyrie (A3)",
     hint: "Cântico: Kyrie (A3)",
-    make: () => ({ id: uid(), type: "song", songId: "A3", isKids: false, isBlank: false }),
+    make: () => ({ id: uid(), type: "song", songId: "A3", isBlank: false }),
   },
 ];
 

@@ -64,7 +64,6 @@ def extract(pptx_file: str | Path | None = None) -> list[SongText]:
                 code=code,
                 title=song.title,
                 lyrics_text="\n\n".join(parts),
-                is_child=code.startswith("C"),
             )
         )
     return out
@@ -105,7 +104,7 @@ def main() -> None:
                         "code": str(e.get("code", e.get("id", ""))).strip().upper(),
                         "title": str(e.get("title", "")),
                         "lyrics_text": str(e.get("lyrics_text", e.get("lyrics", ""))),
-                        "is_child": bool(e.get("is_child", e.get("isKids", False))),
+
                     }
                     for e in items
                 ]

@@ -2,7 +2,7 @@
 
 Design:
 - Firestore collection `songs/{CODE}` is source of truth when online.
-  Doc fields: {code, title, lyrics_text, is_child, updated_at, updated_by}.
+  Doc fields: {code, title, lyrics_text, updated_at, updated_by}.
   `lyrics_text` paragraphs separated by blank line (\\n\\n).
 - SQLite file (default data/songs.db via resource_path) is offline replica
   for Tauri/desktop + backend generate fallback. Same shape + fold columns
@@ -33,7 +33,6 @@ class SongText:
     code: str
     title: str
     lyrics_text: str = ""
-    is_child: bool = False
     updated_at: str = ""
 
     @property
@@ -68,18 +67,16 @@ def export_to_json(backup: Path | None = None, path: Path | None = None) -> int:
 
     db = init_db(path)
     with sqlite3.connect(str(db)) as con:
-        rows = con.execute(
-            "SELECT code,title,lyrics_text,is_child,updated_at FROM songs ORDER BY code"
+        rows = con.execute(                "SELECT code,title,lyrics_text,updated_at FROM songs ORDER BY code"
         ).fetchall()
     entries = [
         {
             "code": code,
             "title": title,
             "lyrics_text": lyrics_text,
-            "is_child": bool(is_child),
             "updated_at": updated_at,
         }
-        for code, title, lyrics_text, is_child, updated_at in rows
+        for code, title, lyrics_text, updated_at in rows
     ]
     out = backup or backup_path()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -100,9 +97,6 @@ def import_from_json(backup: Path | None = None, path: Path | None = None) -> in
         code = str(e.get("code", e.get("id", ""))).strip().upper()
         if not code:
             continue
-        # Legacy mock shape {id: 23, title} lacks prefix: assume adult.
-        if not (code.startswith("A") or code.startswith("C")) and str(code).isdigit():
-            code = f"A{code}"
         title = str(e.get("title", "")).strip()
         if not title:
             continue
@@ -111,7 +105,6 @@ def import_from_json(backup: Path | None = None, path: Path | None = None) -> in
                 code=code,
                 title=title,
                 lyrics_text=str(e.get("lyrics_text", e.get("lyrics", ""))),
-                is_child=bool(e.get("is_child", e.get("isKids", code.startswith("C")))),
                 updated_at=str(e.get("updated_at", "")),
             ),
             path=path,
@@ -168,27 +161,25 @@ def init_db(path: Path | None = None) -> Path:
 
 
 def _row_to_song(row: tuple) -> SongText:
-    code, title, lyrics_text, _ft, _fl, is_child, updated_at, _dirty = row
+    code, title, lyrics_text, _ft, _fl, _is_child, _updated_at, _dirty = row
     return SongText(
         code=code,
         title=title,
         lyrics_text=lyrics_text,
-        is_child=bool(is_child),
-        updated_at=updated_at,
+        updated_at=_updated_at,
     )
 
 
 def upsert_local(song: SongText, dirty: int = 0, path: Path | None = None) -> None:
     db = init_db(path)
     with sqlite3.connect(str(db)) as con:
-        con.execute(
-            """INSERT INTO songs(code,title,lyrics_text,fold_title,fold_lyrics,
-                   is_child,updated_at,dirty)
-               VALUES(?,?,?,?,?,?,?,?)
+        con.execute(                """INSERT INTO songs(code,title,lyrics_text,fold_title,fold_lyrics,
+                   updated_at,dirty)
+               VALUES(?,?,?,?,?,?,?)
                ON CONFLICT(code) DO UPDATE SET
                  title=excluded.title, lyrics_text=excluded.lyrics_text,
                  fold_title=excluded.fold_title, fold_lyrics=excluded.fold_lyrics,
-                 is_child=excluded.is_child, updated_at=excluded.updated_at,
+                 updated_at=excluded.updated_at,
                  dirty=excluded.dirty""",
             (
                 song.code.upper(),
@@ -196,7 +187,6 @@ def upsert_local(song: SongText, dirty: int = 0, path: Path | None = None) -> No
                 song.lyrics_text,
                 fold(song.title),
                 fold(song.lyrics_text),
-                1 if song.is_child else 0,
                 song.updated_at or _now_iso(),
                 dirty,
             ),
@@ -314,7 +304,6 @@ def pull_from_firestore(path: Path | None = None) -> int:
             code=code,
             title=str(data.get("title", "")),
             lyrics_text=str(data.get("lyrics_text", "")),
-            is_child=bool(data.get("is_child", code.startswith("C"))),
             updated_at=str(data.get("updated_at", "")),
         )
         if song.title:
@@ -332,7 +321,6 @@ def push_to_firestore(song: SongText, updated_by: str = "") -> None:
             "code": song.code.upper(),
             "title": song.title,
             "lyrics_text": song.lyrics_text,
-            "is_child": song.is_child,
             "updated_at": song.updated_at or _now_iso(),
             "updated_by": updated_by,
         },

@@ -17,7 +17,6 @@ export interface SongBlock extends BlockBase {
   customTitle?: string;
   /** blank-song lyrics: one list item per paragraph */
   paragraphs?: string[];
-  isKids: boolean;
   isBlank: boolean;
 }
 

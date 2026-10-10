@@ -5,8 +5,8 @@ const uid = () =>
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2);
 
-function song(songId: number, isKids = false): Block {
-  return { id: uid(), type: "song", songId, isKids, isBlank: false };
+function song(songId: number | string): Block {
+  return { id: uid(), type: "song", songId, isBlank: false };
 }
 
 function text(body: string, title?: string, subtitle?: string): Block {
@@ -34,8 +34,8 @@ export function week18Example(): FormState {
       song(45),
       song(51),
       { id: uid(), type: "text", title: "ORAÇÃO COM AS CRIANÇAS", subtitle: "até 9 anos", body: "" },
-      song(3, true),
-      song(5, true),
+      song("C3"),
+      song("C5"),
       text("Mensagem bíblica", "Mensagem"),
       song(25),
       { id: uid(), type: "supper", notes: "Celebração da Ceia" },

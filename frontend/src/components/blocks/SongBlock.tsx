@@ -36,7 +36,6 @@ export default function SongBlockEditor({ block, catalog, onChange, disabled }: 
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate rounded-md bg-olive-100 px-2 py-1 text-sm text-olive-900">
           ♪ {selected ? selected.title : "Cântico fora do catálogo"}
-          {block.isKids && <span className="ml-1 text-amber-700">(Infantil)</span>}
         </span>
         <button
           type="button"
@@ -100,14 +99,6 @@ export default function SongBlockEditor({ block, catalog, onChange, disabled }: 
           >
             + Adicionar parágrafo
           </button>
-          <label className="flex items-center gap-1 text-sm">
-            <input
-              type="checkbox"
-              checked={block.isKids}
-              onChange={(e) => onChange({ ...block, isKids: e.target.checked })}
-            />
-            Infantil
-          </label>
           <button
             type="button"
             className="text-sm text-stone-600 underline"
@@ -169,14 +160,6 @@ export default function SongBlockEditor({ block, catalog, onChange, disabled }: 
             ? `Selecionado: ${selected.title}`
             : "Nenhum cântico selecionado."}
         </span>
-        <label className="flex items-center gap-1">
-          <input
-            type="checkbox"
-            checked={block.isKids}
-            onChange={(e) => onChange({ ...block, isKids: e.target.checked })}
-          />
-          Infantil
-        </label>
         <button
           type="button"
           disabled={disabled}

@@ -26,7 +26,6 @@ function toSongBlock(item: Record<string, unknown>): Block {
     songId: isBlank ? null : (songId as number | string),
     customTitle: typeof item.customTitle === "string" ? item.customTitle : "",
     paragraphs: paragraphs ?? (isBlank ? [""] : undefined),
-    isKids: item.isKids === true,
     isBlank,
   };
 }
@@ -72,7 +71,6 @@ function toBlock(item: unknown): Block {
         songId: "A3",
         customTitle: "",
         paragraphs: undefined,
-        isKids: false,
         isBlank: false,
       };
     default:

@@ -8,10 +8,10 @@ export interface FieldError {
 }
 
 /** Per-block messages (shown inline on the card). */
-export function songCandidates(songId: number | string, isKids: boolean): string[] {
+export function songCandidates(songId: number | string): string[] {
   const raw = String(songId);
   if (/^[AC]\d+$/i.test(raw)) return [raw.toUpperCase()];
-  return isKids ? [`C${raw}`, raw] : [`A${raw}`, raw];
+  return [raw];
 }
 
 export function validateBlock(b: Block, catalogIds: Set<string>): string[] {
@@ -26,7 +26,7 @@ export function validateBlock(b: Block, catalogIds: Set<string>): string[] {
         return msgs;
       }
       if (b.songId === null) return ["Selecione um cântico ou crie em branco."];
-      const known = songCandidates(b.songId, b.isKids).some((c) => catalogIds.has(c));
+      const known = songCandidates(b.songId).some((c) => catalogIds.has(c));
       if (!known) {
         return ["Cântico fora do catálogo."];
       }
@@ -86,7 +86,7 @@ export function collectIssues(state: FormState, catalogIds: Set<string>): Issue[
   const seen = new Set<string>();
   state.program.forEach((b) => {
     if (b.type === "song" && !b.isBlank && b.songId !== null) {
-      const key = songCandidates(b.songId, b.isKids)[0];
+      const key = songCandidates(b.songId)[0];
       if (seen.has(key)) {
         issues.push({
           key: `dupe:${key}`,

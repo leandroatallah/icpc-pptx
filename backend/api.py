@@ -7,7 +7,7 @@ Run from backend/:
 
 Endpoints:
     GET  /health
-    GET  /api/catalog      -> [{id, title, isKids}] from SQLite, else data/songs.json
+    GET  /api/catalog      -> [{id, title}] from SQLite, else data/songs.json
     POST /api/generate     -> accepts canonical program[] config JSON, returns .pptx download
     Serves frontend/dist/ at / when built (single-URL Docker / desktop mode).
 """
@@ -79,7 +79,7 @@ def get_catalog() -> list[dict]:
 
         stored = list_songs(limit=1000)
         if stored:
-            return [{"id": s.code, "title": s.title, "isKids": s.is_child} for s in stored]
+            return [{"id": s.code, "title": s.title} for s in stored]
     except Exception:
         pass
     # JSON backup: readable diff, offline copy of the SQLite replica.
@@ -95,7 +95,7 @@ def get_catalog() -> list[dict]:
                 {
                     "id": str(e.get("code", e.get("id", ""))).upper(),
                     "title": str(e.get("title", "")),
-                    "isKids": bool(e.get("is_child", e.get("isKids", False))),
+    
                 }
                 for e in entries
                 if str(e.get("title", "")).strip()
@@ -113,7 +113,7 @@ def list_song_texts(q: str = "", limit: int = 200) -> list[dict]:
     from songs_store import list_songs
 
     return [
-        {"id": s.code, "title": s.title, "isKids": s.is_child}
+        {"id": s.code, "title": s.title}
         for s in list_songs(query=q, limit=min(max(limit, 1), 500))
     ]
 
@@ -128,7 +128,6 @@ def get_song_text(code: str) -> dict:
     return {
         "id": song.code,
         "title": song.title,
-        "isKids": song.is_child,
         "lyrics_text": song.lyrics_text,
         "paragraphs": song.paragraphs,
         "updated_at": song.updated_at,
@@ -162,7 +161,6 @@ def upsert_song_text(
         code=code,
         title=title,
         lyrics_text=lyrics_text,
-        is_child=code.startswith("C"),
     )
     upsert_local(song, dirty=0)
     try:

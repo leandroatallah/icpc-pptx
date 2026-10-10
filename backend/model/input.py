@@ -20,7 +20,6 @@ def slugify(title: str, limit: int = 60) -> str:
 class ProgramBlock:
     type: str
     song_id: int | str | None = None
-    is_kids: bool = False
     custom_title: str = ""
     paragraphs: list[str] = field(default_factory=list)
     reference: str = ""
@@ -41,7 +40,7 @@ class ProgramBlock:
         if _SONG_CODE_RE.match(raw):
             return raw.upper()
         if re.fullmatch(r"\d+", raw):
-            return f"{'C' if self.is_kids else 'A'}{int(raw)}"
+            return f"A{int(raw)}"
         raise ValueError(f"Cântico inválido: {self.song_id}")
 
 
@@ -86,7 +85,6 @@ class Input:
             return ProgramBlock(
                 type="song",
                 song_id=song_id,
-                is_kids=item.get("isKids") is True,
                 custom_title=str(item.get("customTitle", "") or ""),
                 paragraphs=[str(p) for p in paragraphs],
             )
@@ -124,7 +122,6 @@ class Input:
                 {
                     "type": b.type,
                     "songId": b.song_id,
-                    "isKids": b.is_kids,
                     "customTitle": b.custom_title,
                     "paragraphs": b.paragraphs,
                     "reference": b.reference,

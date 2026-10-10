@@ -68,7 +68,7 @@ Ou seja, um verdadeiro "deep copy".
 JSON canónico com a seguinte estrutura (`shared/schema.json`):
 title: texto livre do culto (preenche a capa; o nome do .pptx deriva do título).
 program: lista ordenada de blocos, cada um com `type`:
-song: `{type:"song", songId, isKids}` — `songId` número (ex: 23 + `isKids:false` => A23), código (ex: "C3") ou `null` para cântico em branco (`customTitle` + `paragraphs[]`).
+song: `{type:"song", songId, customTitle?, paragraphs?}` — `songId` código (ex: "A23", "C3") ou número (ex: 23 => A23) ou `null` para cântico em branco (`customTitle` + `paragraphs[]`). Não há mais distinção entre cântico adulto e infantil.
 reading: `{type:"reading", reference}` — ex: "Rm 8:28-30"; renderiza só a referência, como bloco de texto com subtítulo "LEITURA ALTERNADA" (sem texto bíblico, por enquanto).
 text: `{type:"text", subtitle?, title?, body}` — bloco único de texto (subtítulo + título + texto); usa o slide 2 do template (chaves `<$subtitle>`/`<$title>`/`<$text>`, centralizado), sempre 1 slide; shapes de campos vazios são removidas; título com mais de uma linha desloca título+subtítulo para cima para não cobrir o texto (como no arquivo da semana 18).
 supper: `{type:"supper", notes?}` — renderiza 1 slide pelo slide de texto do template, com título fixo "Celebração da Ceia do Senhor" (o template não tem mais slide próprio de Ceia); `notes` vira o corpo, a não ser que repita o título. A Ceia só acontece se o bloco existir.
@@ -82,7 +82,7 @@ Exemplo:
 "data": {
   "title": "18º Domingo após o Pentecoste",
   "program": [
-    {"type": "song", "songId": 23, "isKids": false},
+    {"type": "song", "songId": 23},
     {"type": "reading", "reference": "Rm 8:28-30"},
     {"type": "supper", "notes": "Celebração da Ceia"}
   ]

@@ -19,7 +19,7 @@ class CatalogHandler:
         catalog = Catalog()
         for song in songs:
             catalog.add_song(song)
-        self._logger.info(f"Indexados {catalog.total} cânticos ({catalog.total_adult} adultos, {catalog.total_child} infantis).")
+        self._logger.info(f"Indexados {catalog.total} cânticos.")
         return catalog
 
     @staticmethod
@@ -49,7 +49,6 @@ class CatalogHandler:
                         code=marker["id"],
                         title=marker["title"],
                         slide_idxs=marker["slides"],
-                        is_child=marker["id"].startswith("C")
                     )
                     songs.append(song)
                 lines = text.splitlines()[1:]
@@ -64,7 +63,6 @@ class CatalogHandler:
                 code=marker["id"],
                 title=marker["title"],
                 slide_idxs=marker["slides"],
-                is_child=marker["id"].startswith("C")
             )
             songs.append(song)
         return songs
@@ -73,8 +71,3 @@ class CatalogHandler:
         normalized_code = code.upper().strip()
         return self._catalog.get_song(normalized_code)
 
-    def get_adult_song(self, number: int) -> Song:
-        return self.get_song(f"A{number}")
-
-    def get_child_song(self, song_number: int) -> Song:
-        return self.get_song(f"C{song_number}")

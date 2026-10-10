@@ -50,13 +50,12 @@ def sign_in(api_key: str, email: str, password: str) -> str:
     return out["idToken"]
 
 
-def doc_fields(code: str, title: str, lyrics: str, is_child: bool) -> dict:
+def doc_fields(code: str, title: str, lyrics: str) -> dict:
     return {
         "fields": {
             "code": {"stringValue": code},
             "title": {"stringValue": title},
             "lyrics_text": {"stringValue": lyrics},
-            "is_child": {"booleanValue": is_child},
             "updated_by": {"stringValue": "seed"},
         }
     }
@@ -85,7 +84,7 @@ def main() -> None:
     for s in songs:
         url = f"{base}/{s.code}"
         try:
-            _patch(url, doc_fields(s.code, s.title, s.lyrics_text, s.is_child), token)
+            _patch(url, doc_fields(s.code, s.title, s.lyrics_text), token)
             ok += 1
         except Exception as exc:  # noqa: BLE001
             fail.append(f"{s.code}: {exc}")

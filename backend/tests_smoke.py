@@ -36,11 +36,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_counts(self):
         total = len(self.entries)
-        adult = sum(1 for e in self.entries if not e.get("is_child", e.get("isKids", False)))
-        child = total - adult
         self.assertGreaterEqual(total, 60)
-        self.assertGreater(adult, 0)
-        self.assertGreater(child, 0)
 
     def test_known_songs_resolvable(self):
         self.assertTrue(str(self.by_code["A23"].get("title", "")).strip())
@@ -71,9 +67,9 @@ class InputProgramTest(unittest.TestCase):
     def test_song_codes(self):
         data = Input.from_dict(
             _program_data(
-                {"type": "song", "songId": 23, "isKids": False},
-                {"type": "song", "songId": "C3", "isKids": True},
-                {"type": "song", "songId": None, "isKids": False,
+                {"type": "song", "songId": 23},
+                {"type": "song", "songId": "C3"},
+                {"type": "song", "songId": None,
                  "customTitle": "Livre", "paragraphs": ["a", "b"]},
             )
         )
@@ -108,11 +104,11 @@ class GenerationTest(unittest.TestCase):
     def test_program_order_generation(self):
         data = Input.from_dict(
             _program_data(
-                {"type": "song", "songId": 23, "isKids": False},
+                {"type": "song", "songId": 23},
                 {"type": "reading", "reference": "Rm 8:28-30"},
                 {"type": "text", "title": "ORAÇÃO COM AS CRIANÇAS", "subtitle": "até 9 anos", "body": ""},
                 {"type": "text", "title": "Oração", "subtitle": "Salmo 95", "body": "Oração de Adoração"},
-                {"type": "song", "songId": None, "isKids": False,
+                {"type": "song", "songId": None,
                  "customTitle": "Livre", "paragraphs": ["verso um", "verso dois"]},
                 {"type": "supper", "notes": "Celebração da Ceia"},
             )
@@ -268,7 +264,7 @@ class GenerationTest(unittest.TestCase):
         data = Input.from_dict(
             _program_data(
                 {"type": "kyrie"},
-                {"type": "song", "songId": None, "isKids": False,
+                {"type": "song", "songId": None,
                  "customTitle": "Livre", "paragraphs": ["verso um"]},
             )
         )
@@ -360,7 +356,7 @@ class GenerationTest(unittest.TestCase):
     def test_multiline_body_uses_br_breaks(self):
         data = Input.from_dict(
             _program_data(
-                {"type": "song", "songId": None, "isKids": False,
+                {"type": "song", "songId": None,
                  "customTitle": "Livre", "paragraphs": ["verso um\nlinha dois"]},
                 {"type": "text", "title": "Oração", "body": "linha a\nlinha b"},
             )
@@ -415,9 +411,9 @@ class GenerationTest(unittest.TestCase):
             try:
                 data = Input.from_dict(
                     _program_data(
-                        {"type": "song", "songId": 23, "isKids": False},
-                        {"type": "song", "songId": "C3", "isKids": True},
-                        {"type": "song", "songId": None, "isKids": False,
+                        {"type": "song", "songId": 23},
+                        {"type": "song", "songId": "C3"},
+                        {"type": "song", "songId": None,
                          "customTitle": "Livre", "paragraphs": ["verso um"]},
                     )
                 )
@@ -440,8 +436,7 @@ class GenerationTest(unittest.TestCase):
                             for shape in slide.shapes
                             if hasattr(shape, "text") and shape.text
                         )
-                        self.assertIn("CÂNTICO 1", blob)
-                        self.assertIn("CÂNTICO COM AS CRIANÇAS", blob)
+                        self.assertIn("CÂNTICO", blob)
                         self.assertIn("Sinceridade", blob)
                         self.assertNotIn("<$title>", blob)
                         self.assertNotIn("<$body>", blob)
@@ -488,7 +483,7 @@ class SongsStoreTest(unittest.TestCase):
             os.environ["ICPC_SONGS_DB"] = str(db)
             try:
                 data = Input.from_dict(
-                    _program_data({"type": "song", "songId": 23, "isKids": False})
+                    _program_data({"type": "song", "songId": 23})
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
@@ -524,7 +519,7 @@ class SongsStoreTest(unittest.TestCase):
             os.environ["ICPC_SONGS_DB"] = str(db)
             try:
                 data = Input.from_dict(
-                    _program_data({"type": "song", "songId": "C10", "isKids": True})
+                    _program_data({"type": "song", "songId": "C10"})
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
@@ -557,7 +552,7 @@ class SongsStoreTest(unittest.TestCase):
             os.environ["ICPC_SONGS_DB"] = str(db)
             try:
                 data = Input.from_dict(
-                    _program_data({"type": "song", "songId": "A999", "isKids": False})
+                    _program_data({"type": "song", "songId": "A999"})
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
@@ -603,7 +598,7 @@ class SongsJsonBackupTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="icpc-json-") as tmp:
             backup = Path(tmp) / "legacy.json"
             backup.write_text(
-                json.dumps([{"id": 23, "title": "Legado"}]), encoding="utf-8"
+                json.dumps([{"code": "A23", "title": "Legado"}]), encoding="utf-8"
             )
             db = Path(tmp) / "songs.db"
             self.assertEqual(import_from_json(backup=backup, path=db), 1)

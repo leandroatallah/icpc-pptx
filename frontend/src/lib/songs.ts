@@ -16,7 +16,6 @@ export async function forceSignOut(): Promise<void> {
 export interface SongLyrics {
   id: string;
   title: string;
-  isKids: boolean;
   lyrics_text: string;
   paragraphs: string[];
 }
@@ -27,8 +26,7 @@ interface LocalSong {
   title: string;
   lyrics_text?: string;
   lyrics?: string;
-  is_child?: boolean;
-  isKids?: boolean;
+
 }
 
 let localCache: LocalSong[] | null = null;
@@ -61,7 +59,7 @@ export async function searchSongs(query: string, limit = 8): Promise<SongCatalog
   try {
     const res = await fetch(`/api/songs?q=${encodeURIComponent(query)}&limit=${limit}`);
     if (res.ok) {
-      const items = (await res.json()) as Array<{ id: string; title: string; isKids?: boolean }>;
+      const items = (await res.json()) as Array<{ id: string; title: string }>;
       if (Array.isArray(items) && items.length > 0) {
         return items.map((e) => ({ id: e.id, title: e.title }));
       }
@@ -98,7 +96,6 @@ export async function loadLyrics(code: string): Promise<SongLyrics> {
   return {
     id: localCode(hit),
     title: hit.title,
-    isKids: Boolean(hit.is_child ?? hit.isKids ?? localCode(hit).startsWith("C")),
     lyrics_text,
     paragraphs: lyrics_text
       .split("\n\n")

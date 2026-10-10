@@ -15,15 +15,6 @@ class Catalog:
     def total(self) -> int:
         return len(self.songs)
 
-    @property
-    def total_adult(self) -> int:
-        songs = [song for song in self.songs.values() if not song.is_child]
-        return len(songs)
-
-    @property
-    def total_child(self) -> int:
-        songs = [song for song in self.songs.values() if song.is_child]
-        return len(songs)
 
     def get_song(self, code: str) -> Song:
         if code not in self.songs:

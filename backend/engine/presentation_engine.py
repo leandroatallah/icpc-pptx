@@ -15,7 +15,7 @@ TITLE_SUBTITLE_KEY = "<$subtitle>"
 TEXT_BODY_KEY = "<$text>"
 READING_SUBTITLE = "LEITURA ALTERNADA"
 SONG_KICKER = "CÂNTICO"
-KIDS_KICKER = "CÂNTICO COM AS CRIANÇAS"
+
 # Unified text slide: the title runs at the app default size (no explicit
 # sz in template/master/theme), i.e. 44pt. Measured against the week-18
 # reference, one title line occupies ~44pt at ~100-112% spacing.
@@ -63,18 +63,14 @@ class PresentationEngine:
         self._clear_slides(out)
         self._append_cover(library, out, data.title)
 
-        adult_song_count = 0
         for position, block in enumerate(data.program, start=1):
             label = f"Bloco {position}"
             if block.type == "song":
-                if not block.is_blank_song and not block.is_kids:
-                    adult_song_count += 1
                 if block.is_blank_song:
                     self._append_blank_song(library, out, block, label, warnings)
                 else:
                     self._append_text_song(
                         library, out, block, label, warnings,
-                        song_number=adult_song_count,
                     )
             elif block.type == "reading":
                 self._append_reading(library, out, block, label, warnings)
@@ -116,7 +112,7 @@ class PresentationEngine:
 
     def _append_text_song(
         self, library, out, block: ProgramBlock, label: str,
-        warnings: list[str], song_number: int = 0,
+        warnings: list[str],
     ) -> None:
         """Render catalog song from SQLite text onto the song template slide."""
         code = block.catalog_code()
@@ -124,13 +120,7 @@ class PresentationEngine:
         if song is None:
             raise KeyError(f"Cântico não encontrado: {code} ({label})")
         heading = song.title.strip() or f"Cântico {code}"
-        if block.is_kids:
-            kicker = KIDS_KICKER
-        elif song_number > 0:
-            kicker = f"{SONG_KICKER} {song_number}"
-        else:
-            kicker = SONG_KICKER
-        self._append_song_title_slide(library, out, kicker, heading, label, warnings)
+        self._append_song_title_slide(library, out, SONG_KICKER, heading, label, warnings)
         if not song.paragraphs:
             warnings.append(f'{label}: cântico "{heading}" sem letra em texto; slide mantido só com título.')
             self._append_song_slide(library, out, heading, "", label, warnings)

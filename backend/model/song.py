@@ -6,4 +6,3 @@ class Song:
     code: str
     title: str
     slide_idxs: list[int] = field(default_factory=list)
-    is_child: bool = False

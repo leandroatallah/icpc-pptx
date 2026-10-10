@@ -24,11 +24,10 @@
             "oneOf": [
               {
                 "type": "object",
-                "required": ["type", "songId", "isKids"],
+                "required": ["type", "songId"],
                 "properties": {
                   "type": { "const": "song" },
                   "songId": { "type": ["integer", "string", "null"] },
-                  "isKids": { "type": "boolean" },
                   "customTitle": { "type": "string" },
                   "paragraphs": { "type": "array", "items": { "type": "string" } }
                 }

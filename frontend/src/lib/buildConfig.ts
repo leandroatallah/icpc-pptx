@@ -12,7 +12,6 @@ function serializeBlock(b: Block): Record<string, unknown> {
       return {
         type: "song",
         songId: b.songId,
-        isKids: b.isKids,
         ...(b.isBlank
           ? { customTitle: b.customTitle ?? "", paragraphs: b.paragraphs ?? [] }
           : {}),
