@@ -3,9 +3,9 @@ import { signOut, type User } from "firebase/auth";
 import { firebaseConfigured, getFirebaseAuth } from "../lib/firebase";
 import { loadText, saveText, searchTexts, syncTexts, AuthExpiredError } from "../lib/texts";
 import type { TextCatalogEntry } from "../lib/types";
-
-const inputCls =
-  "w-full rounded-md border border-stone-300 bg-white px-2 py-1 text-sm focus:border-olive-600 focus:outline-none";
+import CatalogTable from "./CatalogTable";
+import TextFormDrawer, { type TextFormValues } from "./TextFormDrawer";
+import { inputCls } from "./adminStyles";
 
 interface Props {
   /** Usuário autenticado (null só quando Firebase não configurado). */
@@ -16,14 +16,15 @@ interface Props {
   onSyncStateChange?: (syncing: boolean) => void;
 }
 
+type TextFormState = TextFormValues & { mode: "create" | "edit" };
+
 export default function TextAdmin({ user, onCatalogChange, onSyncStateChange }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TextCatalogEntry[]>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [code, setCode] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [subtitle, setSubtitle] = useState("");
+  const [form, setForm] = useState<TextFormState | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -94,40 +95,62 @@ export default function TextAdmin({ user, onCatalogChange, onSyncStateChange }: 
     );
   }
 
-  const openText = async (id: string) => {
+  const openCreate = () => {
     setStatus(null);
+    setFormError(null);
+    setForm({ mode: "create", code: "", title: "", subtitle: "", body: "" });
+  };
+
+  const openText = async (id: string | number) => {
+    setStatus(null);
+    setFormError(null);
+    setLoadingId(String(id));
     try {
-      const t = await loadText(id);
-      setCode(t.id);
-      setTitle(t.title);
-      setBody(t.body);
-      setSubtitle(t.subtitle);
+      const t = await loadText(String(id));
+      setForm({
+        mode: "edit",
+        code: t.id,
+        title: t.title,
+        subtitle: t.subtitle,
+        body: t.body,
+      });
     } catch (e: unknown) {
-      setCode(id);
-      setTitle("");
-      setBody("");
-      setSubtitle("");
-      setStatus(e instanceof Error ? e.message : "Sem conteúdo em texto ainda");
+      setForm({ mode: "edit", code: String(id), title: "", subtitle: "", body: "" });
+      setFormError(e instanceof Error ? e.message : "Sem conteúdo em texto ainda");
+    } finally {
+      setLoadingId(null);
     }
   };
 
-  const doSave = async () => {
-    if (!code.trim() || !title.trim()) {
-      setStatus("Código e título obrigatórios (ex. ORAÇÃO).");
+  const doSave = async (values: TextFormValues) => {
+    const code = values.code.trim().toUpperCase();
+    const title = values.title.trim();
+    if (!code) {
+      setFormError("Código obrigatório (ex. ORAÇÃO).");
+      return;
+    }
+    if (!title) {
+      setFormError("Título obrigatório.");
       return;
     }
     setSaving(true);
-    setStatus(null);
+    setFormError(null);
     try {
-      const r = await saveText(code.trim().toUpperCase(), {
-        title: title.trim(),
-        body,
-        subtitle,
+      const r = await saveText(code, {
+        title,
+        body: values.body,
+        subtitle: values.subtitle,
       });
-      setStatus(r.offline ? "Salvo local (offline). Entra no próximo sync." : "Salvo no Firestore + réplica local.");
-      onCatalogChange?.();
+      setForm(null);
+      setStatus(
+        r.offline
+          ? "Salvo local (offline). Entra no próximo sync."
+          : "Salvo no Firestore + réplica local.",
+      );
+      await doSearch(query);
     } catch (e: unknown) {
-      if (!expiredSession(e)) setStatus(e instanceof Error ? e.message : "Falha ao salvar");
+      setFormError(e instanceof Error ? e.message : "Falha ao salvar");
+      expiredSession(e);
     } finally {
       setSaving(false);
     }
@@ -160,7 +183,17 @@ export default function TextAdmin({ user, onCatalogChange, onSyncStateChange }: 
       </div>
 
       <div className="rounded-lg border border-stone-300 bg-white p-3 shadow-sm">
-        <p className="mb-2 text-sm font-medium">Textos</p>
+        <div className="mb-2 flex items-center gap-2">
+          <p className="text-sm font-medium">Textos</p>
+          <button
+            type="button"
+            disabled={syncing}
+            className="ml-auto rounded-md bg-olive-700 px-3 py-1 text-sm text-white hover:bg-olive-800 disabled:opacity-60"
+            onClick={openCreate}
+          >
+            + Novo texto
+          </button>
+        </div>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -180,69 +213,29 @@ export default function TextAdmin({ user, onCatalogChange, onSyncStateChange }: 
           </button>
         </form>
         {searchError && <p role="alert" className="mt-2 text-sm text-red-700">{searchError}</p>}
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead><tr className="border-b border-stone-300 text-stone-600"><th className="px-2 py-2">Código</th><th className="px-2 py-2">Título</th><th className="px-2 py-2 text-right">Ação</th></tr></thead>
-            <tbody>
-              {results.map((e) => (
-                <tr key={e.id} className="border-b border-stone-100">
-                  <td className="whitespace-nowrap px-2 py-2">{e.id}</td>
-                  <td className="px-2 py-2">{e.title}</td>
-                  <td className="px-2 py-2 text-right">
-                    <button type="button" disabled={syncing} className="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 disabled:opacity-40" onClick={() => void openText(e.id)}>Editar</button>
-                  </td>
-                </tr>
-              ))}
-              {results.length === 0 && !searchError && <tr><td colSpan={3} className="px-2 py-4 text-center text-stone-500">Nenhum texto encontrado.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        {status && <p className="mt-2 text-sm text-stone-600">{status}</p>}
+        <CatalogTable
+          rows={results}
+          loadingId={loadingId}
+          disabled={syncing}
+          emptyLabel="Nenhum texto encontrado."
+          onEdit={(id) => void openText(id)}
+        />
       </div>
 
-      <div className="rounded-lg border border-stone-300 bg-white p-3 shadow-sm">
-        <p className="mb-2 text-sm font-medium">Editar texto (conteúdo, parágrafos separados por linha em branco)</p>
-        <div className="grid gap-2 sm:grid-cols-[8rem_1fr]">
-          <input
-            className={inputCls}
-            placeholder="Código (ex. ORAÇÃO, KRIE)"
-            value={code}
-            disabled={syncing}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-          />
-          <input
-            className={inputCls}
-            placeholder="Título"
-            value={title}
-            disabled={syncing}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </div>
-        <input
-          className={inputCls}
-          placeholder="Subtítulo (opcional)"
-          value={subtitle}
+      {form && (
+        <TextFormDrawer
+          mode={form.mode}
+          initial={form}
+          saving={saving}
           disabled={syncing}
-          onChange={(e) => setSubtitle(e.target.value)}
+          error={formError}
+          onSubmit={(values) => void doSave(values)}
+          onClose={() => {
+            if (!saving) setForm(null);
+          }}
         />
-        <textarea
-          className={`${inputCls} mt-2 min-h-48`}
-          placeholder={"Parágrafo 1\n\nParágrafo 2\n\nObservações"}
-          value={body}
-          disabled={syncing}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        <div className="mt-2 flex items-center gap-2">
-          <button
-            type="button"
-            disabled={saving || syncing}
-            className="rounded-md bg-olive-700 px-3 py-1 text-sm text-white hover:bg-olive-800 disabled:opacity-60"
-            onClick={() => void doSave()}
-          >
-            {saving ? "Salvando…" : "Salvar texto"}
-          </button>
-          {status && <span className="text-sm text-stone-600">{status}</span>}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

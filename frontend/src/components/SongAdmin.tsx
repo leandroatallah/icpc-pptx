@@ -3,9 +3,9 @@ import { signOut, type User } from "firebase/auth";
 import { firebaseConfigured, getFirebaseAuth } from "../lib/firebase";
 import { loadLyrics, saveSong, searchSongs, syncNow, AuthExpiredError } from "../lib/songs";
 import type { SongCatalogEntry } from "../lib/types";
-
-const inputCls =
-  "w-full rounded-md border border-stone-300 bg-white px-2 py-1 text-sm focus:border-olive-600 focus:outline-none";
+import CatalogTable from "./CatalogTable";
+import SongFormDrawer, { type SongFormValues } from "./SongFormDrawer";
+import { inputCls } from "./adminStyles";
 
 interface Props {
   /** Usuário autenticado (null só quando Firebase não configurado). */
@@ -16,13 +16,15 @@ interface Props {
   onSyncStateChange?: (syncing: boolean) => void;
 }
 
+type SongFormState = SongFormValues & { mode: "create" | "edit" };
+
 export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SongCatalogEntry[]>([]);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [code, setCode] = useState("");
-  const [title, setTitle] = useState("");
-  const [lyrics, setLyrics] = useState("");
+  const [form, setForm] = useState<SongFormState | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -93,34 +95,56 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
     );
   }
 
+  const openCreate = () => {
+    setStatus(null);
+    setFormError(null);
+    setForm({ mode: "create", code: "", title: "", lyrics: "" });
+  };
+
   const openSong = async (id: string | number) => {
     setStatus(null);
+    setFormError(null);
+    setLoadingId(String(id));
     try {
       const s = await loadLyrics(String(id));
-      setCode(s.id);
-      setTitle(s.title);
-      setLyrics(s.lyrics_text);
+      setForm({ mode: "edit", code: s.id, title: s.title, lyrics: s.lyrics_text });
     } catch (e: unknown) {
-      setCode(String(id));
-      setTitle("");
-      setLyrics("");
-      setStatus(e instanceof Error ? e.message : "Sem letra em texto ainda");
+      setForm({ mode: "edit", code: String(id), title: "", lyrics: "" });
+      setFormError(e instanceof Error ? e.message : "Sem letra em texto ainda");
+    } finally {
+      setLoadingId(null);
     }
   };
 
-  const doSave = async () => {
-    if (!code.trim() || !title.trim()) {
-      setStatus("Código e título obrigatórios (ex. A23).");
+  const doSave = async (values: SongFormValues) => {
+    const code = values.code.trim().toUpperCase();
+    const title = values.title.trim();
+    if (!code) {
+      setFormError("Código obrigatório (ex. A23).");
+      return;
+    }
+    if (!code.startsWith("A") && !code.startsWith("C")) {
+      setFormError("Código deve começar com A ou C.");
+      return;
+    }
+    if (!title) {
+      setFormError("Título obrigatório.");
       return;
     }
     setSaving(true);
-    setStatus(null);
+    setFormError(null);
     try {
-      const r = await saveSong(code.trim().toUpperCase(), { title: title.trim(), lyrics_text: lyrics });
-      setStatus(r.offline ? "Salvo local (offline). Entra no próximo sync." : "Salvo no Firestore + réplica local.");
-      onCatalogChange?.();
+      const r = await saveSong(code, { title, lyrics_text: values.lyrics });
+      setForm(null);
+      setStatus(
+        r.offline
+          ? "Salvo local (offline). Entra no próximo sync."
+          : "Salvo no Firestore + réplica local.",
+      );
+      await doSearch(query);
     } catch (e: unknown) {
-      if (!expiredSession(e)) setStatus(e instanceof Error ? e.message : "Falha ao salvar");
+      setFormError(e instanceof Error ? e.message : "Falha ao salvar");
+      expiredSession(e);
     } finally {
       setSaving(false);
     }
@@ -153,7 +177,17 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
       </div>
 
       <div className="rounded-lg border border-stone-300 bg-white p-3 shadow-sm">
-        <p className="mb-2 text-sm font-medium">Cânticos</p>
+        <div className="mb-2 flex items-center gap-2">
+          <p className="text-sm font-medium">Cânticos</p>
+          <button
+            type="button"
+            disabled={syncing}
+            className="ml-auto rounded-md bg-olive-700 px-3 py-1 text-sm text-white hover:bg-olive-800 disabled:opacity-60"
+            onClick={openCreate}
+          >
+            + Novo cântico
+          </button>
+        </div>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -173,50 +207,29 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
           </button>
         </form>
         {searchError && <p role="alert" className="mt-2 text-sm text-red-700">{searchError}</p>}
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead><tr className="border-b border-stone-300 text-stone-600"><th className="px-2 py-2">Código</th><th className="px-2 py-2">Título</th><th className="px-2 py-2 text-right">Ação</th></tr></thead>
-            <tbody>
-              {results.map((e) => (
-                <tr key={String(e.id)} className="border-b border-stone-100">
-                  <td className="whitespace-nowrap px-2 py-2">{e.id}</td>
-                  <td className="px-2 py-2">{e.title}</td>
-                  <td className="px-2 py-2 text-right">
-                    <button type="button" disabled={syncing} className="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 disabled:opacity-40" onClick={() => void openSong(e.id)}>Editar</button>
-                  </td>
-                </tr>
-              ))}
-              {results.length === 0 && !searchError && <tr><td colSpan={3} className="px-2 py-4 text-center text-stone-500">Nenhum cântico encontrado.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        {status && <p className="mt-2 text-sm text-stone-600">{status}</p>}
+        <CatalogTable
+          rows={results}
+          loadingId={loadingId}
+          disabled={syncing}
+          emptyLabel="Nenhum cântico encontrado."
+          onEdit={(id) => void openSong(id)}
+        />
       </div>
 
-      <div className="rounded-lg border border-stone-300 bg-white p-3 shadow-sm">
-          <p className="mb-2 text-sm font-medium">Editar letra (texto, parágrafos separados por linha em branco)</p>
-          <div className="grid gap-2 sm:grid-cols-[8rem_1fr]">
-            <input className={inputCls} placeholder="Código A23/C3" value={code} disabled={syncing} onChange={(e) => setCode(e.target.value.toUpperCase())} />
-            <input className={inputCls} placeholder="Título" value={title} disabled={syncing} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <textarea
-            className={`${inputCls} mt-2 min-h-48`}
-            placeholder={"Estrofe 1\n\nEstrofe 2\n\nCoro"}
-            value={lyrics}
-            disabled={syncing}
-            onChange={(e) => setLyrics(e.target.value)}
-          />
-          <div className="mt-2 flex items-center gap-2">
-            <button
-              type="button"
-              disabled={saving || syncing}
-              className="rounded-md bg-olive-700 px-3 py-1 text-sm text-white hover:bg-olive-800 disabled:opacity-60"
-              onClick={() => void doSave()}
-            >
-              {saving ? "Salvando…" : "Salvar letra"}
-            </button>
-            {status && <span className="text-sm text-stone-600">{status}</span>}
-          </div>
-        </div>
+      {form && (
+        <SongFormDrawer
+          mode={form.mode}
+          initial={form}
+          saving={saving}
+          disabled={syncing}
+          error={formError}
+          onSubmit={(values) => void doSave(values)}
+          onClose={() => {
+            if (!saving) setForm(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ Single-URL app for non-technical volunteers: open, fill, click Gerar, download P
 
 - `frontend/` — Vite + React + TS SPA (JSON config editor). Run commands inside this folder.
 - `backend/` — Python engine (`engine/`, `model/`, `operations/`) + `main.py` CLI + `api.py` FastAPI (`POST /api/generate`, `GET /api/catalog`, `GET /health`).
-- `data/` — single source: `ICPC_Culto_Dominical_Template.pptx`, `acf.json`, `songs.json` (backup) + `songs.db` (SQLite replica).
+- `data/` — single source: `ICPC_Culto_Dominical_Template.pptx`, `acf.json`, `songs.json` (backup) + `songs.db` (SQLite replica), `texts.json` (backup) + `texts.db` (SQLite replica).
 - `shared/schema.json` — canonical contract (`program[]`).
 - `src-tauri/` — desktop shell (Windows + macOS), bundles `frontend/dist` + `icpc-engine` sidecar + `data/`.
 - `config.json` — canonical `program[]` example (week-18 service). `ICPC_Culto_Dominical_18.pptx` — ordering reference only, do not modify.
@@ -59,6 +59,12 @@ que exige credencial de servidor. Sem ela, `POST /api/sync` e
 # 2. Rode o backend com a chave:
 GOOGLE_APPLICATION_CREDENTIALS=/caminho/service-account.json uvicorn backend.api:app --port 8000
 ```
+
+## Textos: prefill text blocks
+
+Blocos de texto fixos (orações, avisos, Pai Nosso...) vivem em `data/texts.json`
++ `data/texts.db` e no Firestore (`texts/{CODE}`), editáveis na view "Textos".
+Setup, endpoints, modelo de dados e troubleshooting: [`docs/texts.md`](docs/texts.md).
 
 ## Next steps
 

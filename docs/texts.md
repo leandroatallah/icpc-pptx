@@ -1,9 +1,13 @@
-# Text Blocks Feature Demo
+# Textos: prefill text blocks
 
 ## Overview
-This implementation adds a complete system for managing prefill text slide blocks,
-similar to the existing songs management. Text blocks can be stored in Firebase and
-edited through the application UI.
+System for managing prefill text slide blocks, similar to the existing songs
+management. Text blocks live in Firestore, replicate to SQLite, and are edited
+through the "Textos" view.
+
+Related code: `backend/texts_store.py`, `backend/seed_texts.py`, `backend/api.py`
+(`GET/PUT /api/texts`), `frontend/src/lib/texts.ts`,
+`frontend/src/components/TextAdmin.tsx`.
 
 ## Quick Start
 
@@ -84,18 +88,20 @@ curl -X PUT http://localhost:8000/api/texts/NOVO \
 
 ## Data Model
 
-```typescript
-interface TextCatalogEntry {
-  id: string;      // Code (e.g., "ORAÇÃO")
-  title: string;   // Display title
-  subtitle?: string; // Optional subtitle
-}
+Source of truth (`data/texts.json`, `data/texts.db`, Firestore `texts/{CODE}`):
 
-interface TextContent extends TextCatalogEntry {
-  body: string;        // Main content (paragraphs separated by blank lines)
-  updated_at: string;  // ISO timestamp
+```typescript
+interface TextContent {
+  code: string;      // Code (e.g., "ORAÇÃO", "ORACAO-OFERTORIO")
+  title: string;     // Display title
+  subtitle?: string; // Optional subtitle
+  body: string;      // Main content (paragraphs separated by blank lines)
+  updated_at: string; // ISO timestamp
 }
 ```
+
+`GET /api/texts/{code}` returns the same shape but exposes the code as `id`
+(`frontend/src/lib/texts.ts` consumes `id`).
 
 ## Storage Architecture
 

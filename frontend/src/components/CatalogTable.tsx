@@ -1,0 +1,60 @@
+export interface CatalogRow {
+  id: string | number;
+  title: string;
+}
+
+interface Props {
+  rows: CatalogRow[];
+  /** Id em carregamento (botão vira "Carregando…"). */
+  loadingId?: string | null;
+  /** Desabilita ações (ex. sincronizando). */
+  disabled?: boolean;
+  emptyLabel: string;
+  onEdit: (id: string | number) => void;
+}
+
+/** Tabela base de admin: Código | Título | Ação. */
+export default function CatalogTable({ rows, loadingId, disabled, emptyLabel, onEdit }: Props) {
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-stone-300 text-stone-600">
+            <th className="px-2 py-2">Código</th>
+            <th className="px-2 py-2">Título</th>
+            <th className="px-2 py-2 text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((e) => {
+            const id = String(e.id);
+            const loading = loadingId === id;
+            return (
+              <tr key={id} className="border-b border-stone-100">
+                <td className="whitespace-nowrap px-2 py-2">{e.id}</td>
+                <td className="px-2 py-2">{e.title}</td>
+                <td className="px-2 py-2 text-right">
+                  <button
+                    type="button"
+                    disabled={disabled || loading}
+                    className="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 disabled:opacity-40"
+                    onClick={() => onEdit(e.id)}
+                  >
+                    {loading ? "Carregando…" : "Editar"}
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={3} className="px-2 py-4 text-center text-stone-500">
+                {emptyLabel}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
