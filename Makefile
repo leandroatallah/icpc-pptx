@@ -60,5 +60,5 @@ clean: ## Remove build outputs + venv
 	rm -rf frontend/dist backend/__pycache__ backend/*/__pycache__
 	rm -f backend/ICPC_Culto_Dominical_*.pptx
 
-pdf-to-prompt: ## Print the reusable PDF→config prompt with the current song catalog; copy it to the macOS clipboard
+pdf-to-prompt: ## Print the PDF→config prompt (tool-aware, no catalog embedded); copy to macOS clipboard. Use --with-catalog to embed the full catalog instead.
 	@$(PY) backend/pdf_to_prompt.py
