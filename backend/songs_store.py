@@ -15,9 +15,12 @@ from __future__ import annotations
 import os
 import sqlite3
 import unicodedata
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+
+import firebase_rest
 
 SONGS_COLLECTION = "songs"
 
@@ -45,10 +48,11 @@ def db_path() -> Path:
     override = os.environ.get("ICPC_SONGS_DB")
     if override:
         return Path(override)
-    # Local import to avoid cycle; paths has no deps.
-    from paths import resource_path
+    # Local import to avoid cycle; paths has no deps. Mutable DB lives in a
+    # writable dir (falls back to app-data when resources are read-only).
+    from paths import data_dir
 
-    return resource_path("data/songs.db")
+    return data_dir() / "songs.db"
 
 
 def backup_path() -> Path:
@@ -66,7 +70,7 @@ def export_to_json(backup: Path | None = None, path: Path | None = None) -> int:
     import json
 
     db = init_db(path)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         rows = con.execute(                "SELECT code,title,lyrics_text,updated_at FROM songs ORDER BY code"
         ).fetchall()
     entries = [
@@ -121,7 +125,7 @@ def _ensure_seeded_from_backup(path: Path | None = None) -> None:
     if path is not None:
         return
     db = init_db(None)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         row = con.execute("SELECT COUNT(*) FROM songs").fetchone()
     if row and int(row[0]) > 0:
         return
@@ -134,7 +138,7 @@ def _ensure_seeded_from_backup(path: Path | None = None) -> None:
 def init_db(path: Path | None = None) -> Path:
     db = path or db_path()
     db.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         con.execute(
             """CREATE TABLE IF NOT EXISTS songs(
                 code TEXT PRIMARY KEY,
@@ -172,7 +176,7 @@ def _row_to_song(row: tuple) -> SongText:
 
 def upsert_local(song: SongText, dirty: int = 0, path: Path | None = None) -> None:
     db = init_db(path)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         con.execute(                """INSERT INTO songs(code,title,lyrics_text,fold_title,fold_lyrics,
                    updated_at,dirty)
                VALUES(?,?,?,?,?,?,?)
@@ -197,7 +201,7 @@ def upsert_local(song: SongText, dirty: int = 0, path: Path | None = None) -> No
 def get_song(code: str, path: Path | None = None) -> SongText | None:
     _ensure_seeded_from_backup(path)
     db = init_db(path)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         cur = con.execute("SELECT * FROM songs WHERE code=?", (code.upper(),))
         row = cur.fetchone()
     return _row_to_song(row) if row else None
@@ -207,7 +211,7 @@ def list_songs(query: str = "", limit: int = 200, path: Path | None = None) -> l
     _ensure_seeded_from_backup(path)
     db = init_db(path)
     q = fold(query.strip()) if query else ""
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         if not q:
             cur = con.execute("SELECT * FROM songs ORDER BY code LIMIT ?", (limit,))
         else:
@@ -224,7 +228,7 @@ def list_songs(query: str = "", limit: int = 200, path: Path | None = None) -> l
 
 def queue_write(code: str, op: str = "upsert", payload: str = "", path: Path | None = None) -> None:
     db = init_db(path)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         con.execute(
             "INSERT INTO pending_writes(code,op,payload,created_at) VALUES(?,?,?,?)",
             (code.upper(), op, payload, _now_iso()),
@@ -234,7 +238,7 @@ def queue_write(code: str, op: str = "upsert", payload: str = "", path: Path | N
 
 def pending_count(path: Path | None = None) -> int:
     db = init_db(path)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         cur = con.execute("SELECT COUNT(*) FROM pending_writes")
         row = cur.fetchone()
     return int(row[0]) if row else 0
@@ -243,7 +247,7 @@ def pending_count(path: Path | None = None) -> int:
 def flush_pending_writes(updated_by: str = "", path: Path | None = None) -> dict:
     """Push queued offline writes to Firestore. Returns {pushed, failed}."""
     db = init_db(path)
-    with sqlite3.connect(str(db)) as con:
+    with closing(sqlite3.connect(str(db))) as con:
         rows = con.execute("SELECT id, code FROM pending_writes ORDER BY id").fetchall()
     pushed, failed = 0, []
     for row_id, code in rows:
@@ -252,7 +256,7 @@ def flush_pending_writes(updated_by: str = "", path: Path | None = None) -> dict
             if song is None:
                 raise ValueError(f"Sem réplica local: {code}")
             push_to_firestore(song, updated_by=updated_by)
-            with sqlite3.connect(str(db)) as con:
+            with closing(sqlite3.connect(str(db))) as con:
                 con.execute("DELETE FROM pending_writes WHERE id=?", (row_id,))
                 con.execute("UPDATE songs SET dirty=0 WHERE code=?", (code,))
                 con.commit()
@@ -295,6 +299,20 @@ def _firestore_client():
 
 def pull_from_firestore(path: Path | None = None) -> int:
     """Copy all Firestore songs into SQLite. Returns count. Raises on offline."""
+    if firebase_rest.configured():
+        count = 0
+        for doc_id, data in firebase_rest.list_documents(SONGS_COLLECTION):
+            code = str(data.get("code", doc_id)).upper()
+            song = SongText(
+                code=code,
+                title=str(data.get("title", "")),
+                lyrics_text=str(data.get("lyrics_text", "")),
+                updated_at=str(data.get("updated_at", "")),
+            )
+            if song.title:
+                upsert_local(song, dirty=0, path=path)
+                count += 1
+        return count
     client = _firestore_client()
     count = 0
     for doc in client.collection(SONGS_COLLECTION).stream():
@@ -313,6 +331,19 @@ def pull_from_firestore(path: Path | None = None) -> int:
 
 
 def push_to_firestore(song: SongText, updated_by: str = "") -> None:
+    if firebase_rest.configured():
+        firebase_rest.set_document(
+            SONGS_COLLECTION,
+            song.code.upper(),
+            {
+                "code": song.code.upper(),
+                "title": song.title,
+                "lyrics_text": song.lyrics_text,
+                "updated_at": song.updated_at or _now_iso(),
+                "updated_by": updated_by,
+            },
+        )
+        return
     from firebase_admin import firestore  # type: ignore
 
     client = _firestore_client()
@@ -329,6 +360,8 @@ def push_to_firestore(song: SongText, updated_by: str = "") -> None:
 
 
 def verify_id_token(id_token: str) -> dict:
+    if firebase_rest.configured():
+        return firebase_rest.verify_id_token(id_token)
     from firebase_admin import auth  # type: ignore
 
     try:

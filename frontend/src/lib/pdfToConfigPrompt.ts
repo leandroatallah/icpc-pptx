@@ -36,8 +36,7 @@ Produce **exactly** this shape. Do not add extra top-level keys, do not add a \`
 \`\`\`json
 {
   "files": {
-    "template": "data/ICPC_Culto_Dominical_Template.pptx",
-    "bible": "data/acf.json"
+    "template": "data/ICPC_Culto_Dominical_Template.pptx"
   },
   "data": {
     "title": "<TÍTULO DO CULTO>",
@@ -62,7 +61,7 @@ Only these four block types exist:
 | Type      | Portuguese label | When to use                                                        |
 |-----------|------------------|--------------------------------------------------------------------|
 | \`song\`    | Cântico          | Any song from the catalog OR any song whose lyrics appear in the PDF |
-| \`reading\` | Leitura          | A Bible reading / Scripture passage with a reference               |
+| \`reading\` | Leitura          | A Bible reading / Scripture passage, referenced by its short title |
 | \`text\`    | Texto            | Any other text slide (opening prayer, announcements, sermon title, closing, offering, benediction, Kyrie as text, etc.) |
 | \`supper\`  | Ceia             | The Lord's Supper / Holy Communion celebration                     |
 
@@ -122,7 +121,7 @@ Use when the PDF contains a song's lyrics but the song is **not** in the registe
 }
 \`\`\`
 
-- Preserve Bible book names in full; never abbreviate them. For example, write \`Salmo 23:1-6\`, not \`Sl. 23:1-6\`. Keep the chapter and verse notation as shown in the PDF, while spelling out any abbreviated book name.
+- \`reference\` is a **short title**, kept verbatim as the PDF writes it (e.g. \`Rm 8:28-30\`, \`Salmo 23:1-6\`). Do not expand or normalize abbreviated book names, and do not add the verse text: the slide renders only this reference.
 
 ### Text block
 
@@ -192,7 +191,7 @@ The following is the **complete** list of songs known to the system. Use it for 
    a. Try to identify the song by code or by lyrics against the catalog.
    b. If matched → emit a catalog \`song\` block with \`songId\` = code.
    c. If not matched → emit a custom \`song\` block with \`songId: null\`, the PDF title as \`customTitle\`, and the PDF lyrics split into \`paragraphs\`.
-4. For each reading → emit a \`reading\` block with the full, unabbreviated Bible book name in the reference (for example, \`Salmo 23:1-6\`, never \`Sl. 23:1-6\`).
+4. For each reading → emit a \`reading\` block whose \`reference\` is the short title exactly as the PDF writes it (e.g. \`Rm 8:28-30\`); do not expand book names and do not include verse text.
 5. For each text slide → emit a \`text\` block. Prefer the canonical preset wording when the PDF matches a known preset; otherwise use the PDF wording.
 6. For the supper → emit a \`supper\` block.
 7. Assemble the \`program\` array in exact service order.

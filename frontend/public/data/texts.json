@@ -1,0 +1,50 @@
+[
+  {
+    "code": "ORAÇÃO",
+    "title": "Oração de Adoração",
+    "body": "Senhor, aceitamos com gratidão o presente da vida e da fé.\n\nGuiaos em tua luz e ensinaos a caminhar em teu amor.\n\nQue a nossa adoração seja em espírito e em verdade.",
+    "subtitle": "CONSAGRAÇÃO"
+  },
+  {
+    "code": "ORACAO-OFERTORIO",
+    "title": "Oração do Ofertório",
+    "body": "Tudo vem de Ti, Senhor, e do que é Teu, te damos de volta.\n\nQue estas ofertas sejam para a tua glória e para o bem da tua Igreja.",
+    "subtitle": "CONSAGRAÇÃO"
+  },
+  {
+    "code": "AVISOS",
+    "title": "Avisos e Saudações",
+    "body": "Temos algumas notícias para compartilhar com todos.\n\nAgradecemos a presença de cada um nesta comunidade.",
+    "subtitle": ""
+  },
+  {
+    "code": "PAI-NOSSO",
+    "title": "Pai Nosso e Bênção",
+    "body": "Nossos Pai, que estais nos céus,\n\nsantificado seja o Vosso Nome,\n\nvenha a nós o Vosso Reino,\n\nseja feita a Vossa vontade\n\nassim na terra como no céu.\n\nÓ Pai, socorred-nos nas nossas tentações,\n\ne não nos deixeis cair em pecado.",
+    "subtitle": "II Cor 13.13"
+  },
+  {
+    "code": "ABRACCO",
+    "title": "Abraço da Comunhão",
+    "body": "Que a paz de Cristo reine em vossos corações!\n\nObrigado por esta comunhão fraternal.",
+    "subtitle": ""
+  },
+  {
+    "code": "KYRIE",
+    "title": "Kyrie Eleison",
+    "body": "Kyrie, eleison.\n\nChriste, eleison.\n\nKyrie, eleison.",
+    "subtitle": "Oração Silenciosa"
+  },
+  {
+    "code": "MENSAGEM",
+    "title": "Mensagem Bíblica",
+    "body": "Palavra de Deus para hoje.\n\nEscutemos com atenção e apliquemos em nossa vida diária.",
+    "subtitle": "EDIFICAÇÃO"
+  },
+  {
+    "code": "ENCERRAMENTO",
+    "title": "Encerramento",
+    "body": "Consagração, avisos, Pai Nosso, Credo Apostólico, abraço da comunhão.",
+    "subtitle": ""
+  }
+]

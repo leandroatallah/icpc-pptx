@@ -20,6 +20,7 @@ function toSongBlock(item: Record<string, unknown>): Block {
     ? (item.paragraphs as unknown[]).map(String)
     : undefined;
   const isBlank = songId === null;
+  const hasInlineLyrics = !isBlank && !!paragraphs && paragraphs.length > 0;
   return {
     id: uid(),
     type: "song",
@@ -27,6 +28,10 @@ function toSongBlock(item: Record<string, unknown>): Block {
     customTitle: typeof item.customTitle === "string" ? item.customTitle : "",
     paragraphs: paragraphs ?? (isBlank ? [""] : undefined),
     isBlank,
+    // An imported catalog song carrying inline paragraphs counts as edited,
+    // so re-exporting the config preserves them.
+    ...(hasInlineLyrics ? { lyricsEdited: true } : {}),
+    // Imported blocks start open for editing; closed state is UI-only
   };
 }
 
@@ -39,7 +44,7 @@ function toBlock(item: unknown): Block {
     case "song":
       return toSongBlock(r);
     case "reading":
-      return { id: uid(), type: "reading", reference: String(r.reference ?? "") };
+      return { id: uid(), type: "reading", reference: String(r.reference ?? "") }; // Imported blocks start open
     case "title":
       // Formato antigo: bloco "title" funde-se no bloco único "text".
       return {
@@ -56,12 +61,14 @@ function toBlock(item: unknown): Block {
         subtitle: typeof r.subtitle === "string" ? r.subtitle : "",
         title: typeof r.title === "string" ? r.title : "",
         body: String(r.body ?? ""),
+        // Imported blocks start open for editing
       };
     case "supper":
       return {
         id: uid(),
         type: "supper",
         notes: typeof r.notes === "string" ? r.notes : "",
+        // Imported blocks start open for editing
       };
     case "kyrie":
       // Formato antigo: bloco "kyrie" vira o cântico Kyrie (A3).
@@ -72,6 +79,7 @@ function toBlock(item: unknown): Block {
         customTitle: "",
         paragraphs: undefined,
         isBlank: false,
+        // Imported blocks start open for editing
       };
     default:
       throw new Error(`Tipo de bloco desconhecido: "${r.type}".`);

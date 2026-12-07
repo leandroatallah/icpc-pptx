@@ -121,11 +121,14 @@ class PresentationEngine:
             raise KeyError(f"Cântico não encontrado: {code} ({label})")
         heading = song.title.strip() or f"Cântico {code}"
         self._append_song_title_slide(library, out, SONG_KICKER, heading, label, warnings)
-        if not song.paragraphs:
+        # Inline paragraphs (edited for this service in the editor) win over the
+        # database copy; untouched catalog songs keep resolving from SQLite.
+        paragraphs = [p for p in (block.paragraphs or []) if p.strip()] or song.paragraphs
+        if not paragraphs:
             warnings.append(f'{label}: cântico "{heading}" sem letra em texto; slide mantido só com título.')
             self._append_song_slide(library, out, heading, "", label, warnings)
             return
-        for paragraph in song.paragraphs:
+        for paragraph in paragraphs:
             self._append_song_slide(library, out, heading, paragraph, label, warnings)
 
     @staticmethod

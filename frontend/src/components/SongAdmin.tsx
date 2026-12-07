@@ -19,6 +19,7 @@ interface Props {
 export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SongCatalogEntry[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
   const [lyrics, setLyrics] = useState("");
@@ -46,7 +47,8 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
       const parts = [`${r.pulled} do Firestore`];
       if (r.pushed > 0) parts.push(`${r.pushed} enviados`);
       if (r.pending > 0) parts.push(`${r.pending} pendentes`);
-      setSyncMsg(`Sincronizado: ${parts.join(" · ")}.`);
+      const warn = r.warnings?.length ? ` — avisos: ${r.warnings.join(" | ")}` : "";
+      setSyncMsg(`Sincronizado: ${parts.join(" · ")}.${warn}`);
       onCatalogChange?.();
     } catch (e: unknown) {
       if (!expiredSession(e)) setSyncMsg(e instanceof Error ? e.message : "Falha ao sincronizar");
@@ -66,6 +68,22 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  const doSearch = async (q: string) => {
+    setSearchError(null);
+    try {
+      setResults(await searchSongs(q, 500));
+    } catch (e: unknown) {
+      setResults([]);
+      setSearchError(e instanceof Error ? e.message : "Falha ao carregar cânticos");
+    }
+  };
+
+  useEffect(() => {
+    if (firebaseConfigured()) void doSearch("");
+    // Initial table load; further searches run only on submit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!firebaseConfigured()) {
     return (
       <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -74,15 +92,6 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
       </p>
     );
   }
-
-  const doSearch = async (q: string) => {
-    setQuery(q);
-    try {
-      setResults(await searchSongs(q));
-    } catch {
-      setResults([]);
-    }
-  };
 
   const openSong = async (id: string | number) => {
     setStatus(null);
@@ -144,24 +153,43 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
       </div>
 
       <div className="rounded-lg border border-stone-300 bg-white p-3 shadow-sm">
-        <p className="mb-2 text-sm font-medium">Buscar cântico</p>
-        <input
-          className={inputCls}
-          placeholder="título, letra ou código (A23)"
-          value={query}
-          disabled={syncing}
-          onChange={(e) => void doSearch(e.target.value)}
-        />
-        <ul className="mt-2 max-h-44 divide-y overflow-auto">
-          {results.map((e) => (
-            <li key={String(e.id)}>
-              <button type="button" disabled={syncing} className="flex w-full justify-between px-1 py-1 text-left text-sm hover:bg-stone-100 disabled:opacity-40" onClick={() => void openSong(e.id)}>
-                <span>{e.title}</span>
-                <span className="text-stone-500">#{e.id}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <p className="mb-2 text-sm font-medium">Cânticos</p>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void doSearch(query);
+          }}
+        >
+          <input
+            className={inputCls}
+            placeholder="Buscar por título, letra ou código (A23)"
+            value={query}
+            disabled={syncing}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button type="submit" disabled={syncing} className="shrink-0 rounded-md border border-stone-300 px-3 py-1 text-sm hover:bg-stone-100 disabled:opacity-40">
+            Buscar
+          </button>
+        </form>
+        {searchError && <p role="alert" className="mt-2 text-sm text-red-700">{searchError}</p>}
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead><tr className="border-b border-stone-300 text-stone-600"><th className="px-2 py-2">Código</th><th className="px-2 py-2">Título</th><th className="px-2 py-2 text-right">Ação</th></tr></thead>
+            <tbody>
+              {results.map((e) => (
+                <tr key={String(e.id)} className="border-b border-stone-100">
+                  <td className="whitespace-nowrap px-2 py-2">{e.id}</td>
+                  <td className="px-2 py-2">{e.title}</td>
+                  <td className="px-2 py-2 text-right">
+                    <button type="button" disabled={syncing} className="rounded-md border border-stone-300 px-2 py-1 text-xs hover:bg-stone-100 disabled:opacity-40" onClick={() => void openSong(e.id)}>Editar</button>
+                  </td>
+                </tr>
+              ))}
+              {results.length === 0 && !searchError && <tr><td colSpan={3} className="px-2 py-4 text-center text-stone-500">Nenhum cântico encontrado.</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="rounded-lg border border-stone-300 bg-white p-3 shadow-sm">

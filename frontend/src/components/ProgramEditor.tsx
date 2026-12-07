@@ -94,6 +94,14 @@ function SortableCard({
     transition,
   };
   const invalid = errors.length > 0;
+  const closed = block.closed ?? false;
+  const hasContent = block.type === "song"
+    ? block.songId !== null || block.isBlank
+    : block.type === "reading"
+    ? block.reference !== ""
+    : block.type === "text"
+    ? block.title !== "" || block.subtitle !== "" || block.body !== ""
+    : block.notes !== "";
   return (
     <li
       ref={setNodeRef}
@@ -118,6 +126,24 @@ function SortableCard({
         </span>
 
         <span className="ml-auto flex gap-1">
+          {closed && hasContent ? (
+            <CardButton
+              title="Editar"
+              disabled={disabled}
+              onClick={() => onChange({ ...block, closed: false })}
+            >
+              Editar
+            </CardButton>
+          ) : (
+            <CardButton
+              title="Confirmar"
+              disabled={disabled || !hasContent}
+              onClick={() => onChange({ ...block, closed: true })}
+              className="border-olive-300 text-olive-700 hover:bg-olive-50"
+            >
+              Confirmar
+            </CardButton>
+          )}
           <CardButton
             title="Subir"
             disabled={index === 0}
@@ -148,12 +174,14 @@ function CardButton({
   disabled,
   onClick,
   danger,
+  className,
 }: {
   children: ReactNode;
   title: string;
   disabled?: boolean;
   onClick: () => void;
   danger?: boolean;
+  className?: string;
 }) {
   return (
     <button
@@ -165,7 +193,7 @@ function CardButton({
         danger
           ? "border-red-200 text-red-700 hover:bg-red-50"
           : "border-stone-300 hover:bg-stone-100"
-      }`}
+      } ${className ?? ""}`}
     >
       {children}
     </button>
@@ -229,7 +257,7 @@ function InsertSlot({
               type="button"
               title={BLOCK_LABELS[t]}
               onClick={() => {
-                onPick(createBlock(t));
+                onPick(createBlock(t, false));
                 setOpen(false);
               }}
               className="whitespace-nowrap rounded-md px-2 py-1 text-xs hover:bg-olive-100 hover:text-olive-800"

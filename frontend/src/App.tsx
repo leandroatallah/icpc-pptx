@@ -8,6 +8,7 @@ import ProgramSummary from "./components/ProgramSummary";
 import ResultModal from "./components/ResultModal";
 import PptxPreviewModal, { type PptxPreviewData } from "./components/PptxPreviewModal";
 import SongAdmin from "./components/SongAdmin";
+import TextAdmin from "./components/TextAdmin";
 import TemplateMenu from "./components/TemplateMenu";
 import { buildConfig, toJson } from "./lib/buildConfig";
 import { createBlock, createPreset, emptyForm } from "./lib/blocks";
@@ -17,7 +18,6 @@ import { downloadBlob, generatePptx } from "./lib/generatePptx";
 import { loadDraft, saveDraft } from "./lib/storage";
 import type { BlockType, FormState, SongCatalogEntry } from "./lib/types";
 import { collectIssues, validateBlock, validateFormFields } from "./lib/validation";
-import { week18Example } from "./lib/week18Example";
 
 export default function App() {
   const [state, setState] = useState<FormState>(() => loadDraft() ?? emptyForm());
@@ -29,7 +29,14 @@ export default function App() {
   const [pptxError, setPptxError] = useState<string | null>(null);
   const [pptxResult, setPptxResult] = useState<string | null>(null);
   const [preview, setPreview] = useState<PptxPreviewData | null>(null);
-  const [view, setView] = useState<"culto" | "canticos">("culto");
+  const [view, setView] = useState<"culto" | "canticos" | "textos">("culto");
+
+  const navClasses = (active: boolean) =>
+    `rounded-md px-3 py-1 text-sm font-medium transition-colors ${
+      active
+        ? "bg-olive-100 text-olive-800"
+        : "border border-stone-300 bg-white text-stone-600 hover:bg-stone-100"
+    }`;
   const [confirmClear, setConfirmClear] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -145,20 +152,25 @@ export default function App() {
           <span className="ml-auto flex gap-2">
             <button
               type="button"
-              onClick={() => setView(view === "culto" ? "canticos" : "culto")}
-              className="rounded-md border border-stone-300 bg-white px-3 py-1 text-sm hover:bg-stone-100"
+              onClick={() => setView("culto")}
+              className={navClasses(view === "culto")}
             >
-              {view === "culto" ? "Cânticos" : "Montar culto"}
+              Montar culto
             </button>
-            {view === "culto" && (
-              <button
-                type="button"
-                className="rounded-md border border-stone-300 bg-white px-3 py-1 text-sm hover:bg-stone-100"
-                onClick={() => setState(week18Example())}
-              >
-                Repor exemplo da semana 18
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setView("canticos")}
+              className={navClasses(view === "canticos")}
+            >
+              Cânticos
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("textos")}
+              className={navClasses(view === "textos")}
+            >
+              Textos
+            </button>
             {user && (
               <button
                 type="button"
@@ -180,6 +192,10 @@ export default function App() {
         {view === "canticos" ? (
           <section className="space-y-4 lg:col-span-2">
             <SongAdmin user={user} onCatalogChange={refreshCatalog} onSyncStateChange={setSyncing} />
+          </section>
+        ) : view === "textos" ? (
+          <section className="space-y-4 lg:col-span-2">
+            <TextAdmin user={user} onCatalogChange={refreshCatalog} onSyncStateChange={setSyncing} />
           </section>
         ) : (
         <>
@@ -249,9 +265,8 @@ export default function App() {
                 </button>
               )}
             </div>
-            <TemplateMenu onAdd={addBlock} onAddPreset={addPreset} disabled={syncing} />
             {confirmClear && state.program.length > 0 && (
-              <div className="mt-2 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3">
+              <div className="mb-2 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3">
                 <p className="text-sm font-medium text-amber-900" role="alert">
                   ⚠ Título e todos os {state.program.length} {state.program.length === 1 ? "bloco serão removidos" : "blocos serão removidos"}. Deseja limpar?
                 </p>
@@ -276,6 +291,7 @@ export default function App() {
                 </div>
               </div>
             )}
+            <TemplateMenu onAdd={addBlock} onAddPreset={addPreset} disabled={syncing} />
           </div>
         </section>
 

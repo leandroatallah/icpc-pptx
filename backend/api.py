@@ -8,6 +8,11 @@ Run from backend/:
 Endpoints:
     GET  /health
     GET  /api/catalog      -> [{id, title}] from SQLite, else data/songs.json
+    GET  /api/songs        -> search songs in the local replica
+    GET/PUT /api/songs/{code}
+    GET  /api/texts        -> search prefill text blocks in the local replica
+    GET/PUT /api/texts/{code}
+    POST /api/sync         -> pull + push songs AND texts (needs login)
     POST /api/generate     -> accepts canonical program[] config JSON, returns .pptx download
     Serves frontend/dist/ at / when built (single-URL Docker / desktop mode).
 """
@@ -21,6 +26,11 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
+
+# Load backend/.env (FIREBASE_*) so the sync path works without exporting it.
+from firebase_rest import load_env as _load_firebase_env  # noqa: E402
+
+_load_firebase_env()
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
@@ -174,33 +184,120 @@ def upsert_song_text(
     return {"ok": True, "offline": False, "id": code}
 
 
+@app.get("/api/texts")
+def list_text_blocks(q: str = "", limit: int = 200) -> list[dict]:
+    # Réplica local apenas; sync via POST /api/sync.
+    from texts_store import list_texts
+
+    return [
+        {"id": t.code, "title": t.title}
+        for t in list_texts(query=q, limit=min(max(limit, 1), 500))
+    ]
+
+
+@app.get("/api/texts/{code}")
+def get_text_block(code: str) -> dict:
+    from texts_store import get_text
+
+    text = get_text(code)
+    if text is None or not text.title:
+        raise HTTPException(status_code=404, detail=f"Texto não encontrado: {code}")
+    return {
+        "id": text.code,
+        "title": text.title,
+        "body": text.body,
+        "subtitle": text.subtitle,
+        "updated_at": text.updated_at,
+    }
+
+
+@app.put("/api/texts/{code}")
+def upsert_text_block(
+    code: str,
+    payload: dict,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    """Write path for prefill text blocks (same auth/offline policy as songs).
+
+    Header: Authorization: Bearer <idToken>. Offline Firestore: saves locally
+    with dirty flag and queues the write (offline=True in the response).
+    """
+    code = code.strip().upper()
+    if not code:
+        raise HTTPException(status_code=422, detail="Código do texto obrigatório")
+    updated_by = _require_auth(authorization, "Falta Authorization: Bearer <idToken>")
+
+    from texts_store import TextText, push_to_firestore, queue_write, upsert_local
+
+    title = str(payload.get("title", "")).strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Título obrigatório")
+    body = str(payload.get("body", ""))
+    subtitle = str(payload.get("subtitle", ""))
+    text = TextText(code=code, title=title, body=body, subtitle=subtitle)
+    upsert_local(text, dirty=0)
+    try:
+        push_to_firestore(text, updated_by=updated_by)
+    except Exception:
+        import json as jsonlib
+
+        queue_write(code, payload=jsonlib.dumps({"title": title, "body": body, "subtitle": subtitle}))
+        upsert_local(text, dirty=1)
+        return {"ok": True, "offline": True, "id": code}
+    return {"ok": True, "offline": False, "id": code}
+
+
 @app.post("/api/sync")
 def sync_songs(authorization: str | None = Header(default=None)) -> dict:
-    """Único ponto de sync cloud↔local. Exige login (Bearer idToken).
+    """Único ponto de sync cloud↔local (cânticos + textos). Exige login (Bearer idToken).
 
-    1. Pull Firestore → SQLite (atualiza réplica).
+    1. Pull Firestore → SQLite (atualiza as duas réplicas).
     2. Flush outbox pendente → Firestore.
-    Offline/sem credencial: 503, réplica local intacta.
+    Offline/sem credencial: 503, réplicas locais intactas.
     """
     updated_by = _require_auth(authorization, "Entre antes de sincronizar")
 
-    from songs_store import flush_pending_writes, pending_count, pull_from_firestore
+    from songs_store import (
+        flush_pending_writes as flush_song_writes,
+        pending_count as songs_pending_count,
+        pull_from_firestore as pull_songs,
+    )
+    from texts_store import (
+        flush_pending_writes as flush_text_writes,
+        pending_count as texts_pending_count,
+        pull_from_firestore as pull_texts,
+    )
 
-    try:
-        pulled = pull_from_firestore()
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Firestore inacessível: {exc}") from exc
-    flushed = flush_pending_writes(updated_by=updated_by)
-    if flushed["failed"]:
+    warnings: list[str] = []
+    pulls = (("cânticos", pull_songs), ("textos", pull_texts))
+    pulled = 0
+    pull_failures = 0
+    for name, pull in pulls:
+        try:
+            pulled += pull()
+        except Exception as exc:  # noqa: BLE001 - name the failing collection
+            pull_failures += 1
+            warnings.append(f"{name}: {exc}")
+    # Only a total outage is fatal; one misconfigured collection must not block
+    # the other. The client shows the partial failures as warnings.
+    if pull_failures == len(pulls):
+        raise HTTPException(
+            status_code=503, detail="Firestore inacessível — " + "; ".join(warnings)
+        )
+    flushed_songs = flush_song_writes(updated_by=updated_by)
+    flushed_texts = flush_text_writes(updated_by=updated_by)
+    failed = flushed_songs["failed"] + flushed_texts["failed"]
+    if failed:
         raise HTTPException(
             status_code=207 if pulled else 503,
-            detail=f"Push parcial: {'; '.join(flushed['failed'][:5])}",
+            detail=f"Push parcial: {'; '.join(failed[:5])}",
         )
     return {
         "ok": True,
         "pulled": pulled,
-        "pushed": flushed["pushed"],
-        "pending": pending_count(),
+        "pushed": flushed_songs["pushed"] + flushed_texts["pushed"],
+        "pending": songs_pending_count() + texts_pending_count(),
+        "warnings": warnings,
     }
 
 

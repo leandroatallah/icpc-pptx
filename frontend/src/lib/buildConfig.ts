@@ -9,12 +9,20 @@ export const FILES = {
 function serializeBlock(b: Block): Record<string, unknown> {
   switch (b.type) {
     case "song":
+      if (b.isBlank) {
+        return {
+          type: "song",
+          songId: b.songId,
+          customTitle: b.customTitle ?? "",
+          paragraphs: b.paragraphs ?? [],
+        };
+      }
+      // Catalog song: emit inline paragraphs only when the lyrics were edited
+      // here, so untouched songs keep resolving from the database.
       return {
         type: "song",
         songId: b.songId,
-        ...(b.isBlank
-          ? { customTitle: b.customTitle ?? "", paragraphs: b.paragraphs ?? [] }
-          : {}),
+        ...(b.lyricsEdited ? { paragraphs: b.paragraphs ?? [] } : {}),
       };
     case "reading":
       return { type: "reading", reference: b.reference };

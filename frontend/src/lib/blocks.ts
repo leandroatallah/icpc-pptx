@@ -7,21 +7,31 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   supper: "Ceia",
 };
 
+export const TEXT_BLOCK_LABELS = {
+  /** Key for the text block in the admin panel */
+  oracao: "Oração",
+  pregacao: "Pregação",
+  avisos: "Avisos",
+  ofertorio: "Ofertório",
+  encerramento: "Encerramento",
+  kyrie: "Kyrie",
+} as const;
+
 const uid = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2);
 
-export function createBlock(type: BlockType): Block {
+export function createBlock(type: BlockType, prefill = false): Block {
   switch (type) {
     case "song":
-      return { id: uid(), type, songId: null, isBlank: false };
+      return { id: uid(), type: "song", songId: null, isBlank: false, closed: prefill };
     case "reading":
-      return { id: uid(), type, reference: "" };
+      return { id: uid(), type: "reading", reference: "", closed: prefill };
     case "text":
-      return { id: uid(), type, subtitle: "", title: "", body: "" };
+      return { id: uid(), type: "text", subtitle: "", title: "", body: "", closed: prefill };
     case "supper":
-      return { id: uid(), type, notes: "" };
+      return { id: uid(), type: "supper", notes: "", closed: prefill };
   }
 }
 
@@ -99,6 +109,7 @@ export function createTextPreset(key: string): Block {
     subtitle: preset.subtitle ?? "",
     title: preset.title ?? "",
     body: preset.body ?? "",
+    closed: true,
   };
 }
 
@@ -123,13 +134,13 @@ export const BLOCK_PRESETS: BlockPreset[] = [
     key: "ceia",
     label: "Ceia",
     hint: "Ceia: Celebração da Ceia",
-    make: () => ({ id: uid(), type: "supper", notes: "Celebração da Ceia" }),
+    make: () => ({ id: uid(), type: "supper", notes: "Celebração da Ceia", closed: true }),
   },
   {
     key: "kyrie-cantico",
     label: "Kyrie (A3)",
     hint: "Cântico: Kyrie (A3)",
-    make: () => ({ id: uid(), type: "song", songId: "A3", isBlank: false }),
+    make: () => ({ id: uid(), type: "song", songId: "A3", isBlank: false, closed: true }),
   },
 ];
 

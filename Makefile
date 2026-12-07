@@ -16,14 +16,14 @@ install: ## Install frontend + backend deps
 	$(VENV_ABS)/bin/pip install -r backend/requirements.txt
 
 dev-backend: ## Run FastAPI only (:8000)
-	$(UVICORN) backend.api:app --port $(PORT) --reload
+	$(UVICORN) backend.api:app --port $(PORT) --reload --reload-dir backend
 
 dev-frontend: ## Run Vite only (:5173, proxies /api -> :8000)
 	pnpm --dir frontend dev
 
 dev: ## Run backend + frontend together (Ctrl-C stops both)
 	@trap 'kill 0' INT TERM; \
-	$(UVICORN) backend.api:app --port $(PORT) --reload & \
+	$(UVICORN) backend.api:app --port $(PORT) --reload --reload-dir backend & \
 	pnpm --dir frontend dev & \
 	wait
 
@@ -62,7 +62,3 @@ clean: ## Remove build outputs + venv
 
 pdf-to-prompt: ## Print the reusable PDF→config prompt with the current song catalog; copy it to the macOS clipboard
 	@$(PY) backend/pdf_to_prompt.py
-
-clean: ## Remove build outputs + venv
-	rm -rf frontend/dist backend/__pycache__ backend/*/__pycache__
-	rm -f backend/ICPC_Culto_Dominical_*.pptx

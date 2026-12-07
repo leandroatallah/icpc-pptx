@@ -12,6 +12,19 @@ BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+# Tests must never read backend/.env or the developer's Firebase creds: that
+# would hit the network and could write to the live Firestore.
+os.environ["ICPC_SKIP_DOTENV"] = "1"
+for _key in (
+    "FIREBASE_API_KEY",
+    "FIREBASE_PROJECT_ID",
+    "FIREBASE_EMAIL",
+    "FIREBASE_PASSWORD",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "FIRESTORE_EMULATOR_HOST",
+):
+    os.environ.pop(_key, None)
+
 from argparse import Namespace  # noqa: E402
 
 from pptx import Presentation  # noqa: E402
@@ -511,6 +524,50 @@ class SongsStoreTest(unittest.TestCase):
             finally:
                 os.environ.pop("ICPC_SONGS_DB", None)
 
+    def test_inline_paragraphs_override_database_lyrics(self):
+        # Edited lyrics sent in the block win over the SQLite copy.
+        with tempfile.TemporaryDirectory(prefix="icpc-eng-") as tmp:
+            db = Path(tmp) / "songs.db"
+            init_db(db)
+            upsert_local(
+                SongText(code="A23", title="Do banco", lyrics_text="db-um\n\ndb-dois"),
+                path=db,
+            )
+            os.environ["ICPC_SONGS_DB"] = str(db)
+            try:
+                data = Input.from_dict(
+                    _program_data(
+                        {
+                            "type": "song",
+                            "songId": "A23",
+                            "paragraphs": ["editado-um", "editado-dois"],
+                        }
+                    )
+                )
+                args = Namespace(
+                    template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+                    bible=str(ROOT / "data" / "acf.json"),
+                )
+                prev_cwd = os.getcwd()
+                with tempfile.TemporaryDirectory(prefix="icpc-smoke-") as out:
+                    os.chdir(out)
+                    try:
+                        PresentationEngine(args).generate(data)
+                        prs = Presentation(str(Path(out) / data.output_file))
+                        blob = "\n".join(
+                            shape.text
+                            for slide in prs.slides
+                            for shape in slide.shapes
+                            if hasattr(shape, "text") and shape.text
+                        )
+                        self.assertIn("editado-um", blob)
+                        self.assertIn("editado-dois", blob)
+                        self.assertNotIn("db-um", blob)
+                    finally:
+                        os.chdir(prev_cwd)
+            finally:
+                os.environ.pop("ICPC_SONGS_DB", None)
+
     def test_empty_lyrics_warns_and_keeps_title_slide(self):
         with tempfile.TemporaryDirectory(prefix="icpc-eng-") as tmp:
             db = Path(tmp) / "songs.db"
@@ -568,6 +625,332 @@ class SongsStoreTest(unittest.TestCase):
                         os.chdir(prev_cwd)
             finally:
                 os.environ.pop("ICPC_SONGS_DB", None)
+
+
+class TextsStoreTest(unittest.TestCase):
+    def test_upsert_list_search_accent_insensitive(self):
+        from texts_store import TextText, get_text, list_texts, upsert_local
+
+        with tempfile.TemporaryDirectory(prefix="icpc-texts-") as tmp:
+            db = Path(tmp) / "texts.db"
+            upsert_local(
+                TextText(
+                    code="ORAÇÃO",
+                    title="Oração de Adoração",
+                    body="Parágrafo um.\n\nParágrafo dois.",
+                    subtitle="CONSAGRAÇÃO",
+                ),
+                path=db,
+            )
+            self.assertEqual(get_text("ORAÇÃO", path=db).title, "Oração de Adoração")
+            self.assertEqual(get_text("ORAÇÃO", path=db).paragraphs, ["Parágrafo um.", "Parágrafo dois."])
+            # "oracao" matches "Oração" via fold column (accent-insensitive).
+            self.assertEqual(len(list_texts("oracao", path=db)), 1)
+            self.assertEqual(len(list_texts("inexistente", path=db)), 0)
+
+
+class TextsApiTest(unittest.TestCase):
+    """POST /api/texts endpoints against an isolated SQLite replica (no Firestore)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="icpc-texts-api-")
+        self.db = Path(self.tmp.name) / "texts.db"
+        self.json = Path(self.tmp.name) / "texts.json"
+        self.json.write_text("[]", encoding="utf-8")
+        self._prev = {
+            k: os.environ.get(k)
+            for k in ("ICPC_TEXTS_DB", "ICPC_TEXTS_JSON", "ICPC_REQUIRE_AUTH", "FIRESTORE_EMULATOR_HOST")
+        }
+        os.environ["ICPC_TEXTS_DB"] = str(self.db)
+        os.environ["ICPC_TEXTS_JSON"] = str(self.json)
+        os.environ["ICPC_REQUIRE_AUTH"] = "0"
+        os.environ.pop("FIRESTORE_EMULATOR_HOST", None)
+
+    def tearDown(self):
+        for key, value in self._prev.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        self.tmp.cleanup()
+
+    def test_put_get_and_search_roundtrip(self):
+        from api import get_text_block, list_text_blocks, upsert_text_block
+
+        saved = upsert_text_block(
+            "ORAÇÃO",
+            {"title": "Oração de Adoração", "body": "p1\n\np2", "subtitle": "CONSAGRAÇÃO"},
+            authorization=None,
+        )
+        self.assertTrue(saved["ok"])
+        self.assertTrue(saved["offline"])  # Firestore not configured -> queued locally
+        got = get_text_block("ORAÇÃO")
+        self.assertEqual(got["title"], "Oração de Adoração")
+        self.assertEqual(got["body"], "p1\n\np2")
+        self.assertEqual(got["subtitle"], "CONSAGRAÇÃO")
+        ids = [e["id"] for e in list_text_blocks("oracao")]
+        self.assertIn("ORAÇÃO", ids)
+
+    def test_missing_title_is_422(self):
+        from fastapi import HTTPException
+
+        from api import upsert_text_block
+
+        with self.assertRaises(HTTPException) as ctx:
+            upsert_text_block("X", {"body": "sem titulo"}, authorization=None)
+        self.assertEqual(ctx.exception.status_code, 422)
+
+    def test_unknown_code_is_404(self):
+        from fastapi import HTTPException
+
+        from api import get_text_block
+
+        with self.assertRaises(HTTPException) as ctx:
+            get_text_block("NAO-EXISTE")
+        self.assertEqual(ctx.exception.status_code, 404)
+
+
+class FirebaseRestTest(unittest.TestCase):
+    """Helpers for the REST (no service-account) Firestore path."""
+
+    def test_field_encode_decode_roundtrip(self):
+        import firebase_rest as fr
+
+        values = {"code": "A58", "title": "Satisfação"}
+        self.assertEqual(fr.decode_fields(fr.encode_fields(values)), values)
+        # Unknown/typed values are ignored rather than crashing.
+        self.assertEqual(fr.decode_fields({"n": {"nullValue": None}}), {})
+
+    def test_rest_pull_maps_songs_and_texts(self):
+        """pull_from_firestore uses the REST documents when configured."""
+        import firebase_rest as fr
+
+        from songs_store import get_song as rest_get_song
+        from songs_store import pull_from_firestore as pull_songs
+        from texts_store import get_text as rest_get_text
+        from texts_store import pull_from_firestore as pull_texts
+
+        orig = (fr.configured, fr.list_documents)
+        try:
+            fr.configured = lambda: True
+            with tempfile.TemporaryDirectory(prefix="icpc-rest-") as tmp:
+                songs_db = Path(tmp) / "songs.db"
+                texts_db = Path(tmp) / "texts.db"
+                fr.list_documents = lambda _coll: [
+                    ("A58", {"title": "Satisfação", "lyrics_text": "um\n\ndois"})
+                ]
+                self.assertEqual(pull_songs(path=songs_db), 1)
+                self.assertEqual(
+                    rest_get_song("A58", path=songs_db).paragraphs, ["um", "dois"]
+                )
+                fr.list_documents = lambda _coll: [
+                    ("ORAÇÃO", {"title": "Oração", "body": "x\n\ny", "subtitle": "S"})
+                ]
+                self.assertEqual(pull_texts(path=texts_db), 1)
+                self.assertEqual(rest_get_text("ORAÇÃO", path=texts_db).subtitle, "S")
+            # Never applied to a real DB: ignored entries have no title.
+            fr.list_documents = lambda _coll: [("X", {"lyrics_text": "no title"})]
+            with tempfile.TemporaryDirectory(prefix="icpc-rest-") as tmp:
+                self.assertEqual(pull_songs(path=Path(tmp) / "s.db"), 0)
+        finally:
+            fr.configured, fr.list_documents = orig
+
+    def test_verify_maps_network_error_to_server_error(self):
+        # A DNS/network failure must NOT look like an invalid session (401),
+        # otherwise the frontend signs the user out during a sync.
+        import urllib.error
+
+        import firebase_rest as fr
+
+        prev = os.environ.get("FIREBASE_API_KEY")
+        os.environ["FIREBASE_API_KEY"] = "test-key"
+        orig = fr._request
+
+        def boom(*_a, **_k):
+            raise urllib.error.URLError("nodename nor servname provided")
+
+        fr._request = boom
+        try:
+            with self.assertRaises(RuntimeError):
+                fr.verify_id_token("tok")
+        finally:
+            fr._request = orig
+            if prev is None:
+                os.environ.pop("FIREBASE_API_KEY", None)
+            else:
+                os.environ["FIREBASE_API_KEY"] = prev
+
+    def test_verify_maps_rejected_token_to_value_error(self):
+        import urllib.error
+
+        import firebase_rest as fr
+
+        prev = os.environ.get("FIREBASE_API_KEY")
+        os.environ["FIREBASE_API_KEY"] = "test-key"
+        orig = fr._request
+
+        def boom(*_a, **_k):
+            raise urllib.error.HTTPError("u", 400, "bad", {}, None)
+
+        fr._request = boom
+        try:
+            with self.assertRaises(ValueError):
+                fr.verify_id_token("tok")
+        finally:
+            fr._request = orig
+            if prev is None:
+                os.environ.pop("FIREBASE_API_KEY", None)
+            else:
+                os.environ["FIREBASE_API_KEY"] = prev
+
+    def test_request_retries_transient_network_error(self):
+        import urllib.error
+
+        import firebase_rest as fr
+
+        calls = {"n": 0}
+        orig_once = fr._request_once
+        orig_backoff = fr._TRANSIENT_BACKOFF_SECONDS
+
+        def flaky(url, method="GET", payload=None, token=""):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise urllib.error.URLError("nodename nor servname provided")
+            return {"ok": True}
+
+        fr._request_once = flaky
+        fr._TRANSIENT_BACKOFF_SECONDS = 0
+        try:
+            self.assertEqual(fr._request("https://example.invalid"), {"ok": True})
+            self.assertEqual(calls["n"], 3)
+        finally:
+            fr._request_once = orig_once
+            fr._TRANSIENT_BACKOFF_SECONDS = orig_backoff
+
+    def test_request_does_not_retry_http_status_errors(self):
+        import urllib.error
+
+        import firebase_rest as fr
+
+        calls = {"n": 0}
+        orig_once = fr._request_once
+
+        def forbidden(url, method="GET", payload=None, token=""):
+            calls["n"] += 1
+            raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+        fr._request_once = forbidden
+        try:
+            with self.assertRaises(urllib.error.HTTPError):
+                fr._request("https://example.invalid")
+            self.assertEqual(calls["n"], 1)
+        finally:
+            fr._request_once = orig_once
+
+    def test_env_loader_respects_existing_and_skip_flag(self):
+        import firebase_rest as fr
+
+        with tempfile.TemporaryDirectory(prefix="icpc-env-") as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text("FIREBASE_API_KEY=abc\n# c\nNOPE\n", encoding="utf-8")
+            prev = os.environ.pop("FIREBASE_API_KEY", None)
+            skip = os.environ.pop("ICPC_SKIP_DOTENV", None)
+            try:
+                fr._ENV_LOADED = False
+                fr.load_env(env_file)
+                self.assertEqual(os.environ.get("FIREBASE_API_KEY"), "abc")
+                # Existing vars win over the file.
+                os.environ["FIREBASE_API_KEY"] = "xyz"
+                fr._ENV_LOADED = False
+                fr.load_env(env_file)
+                self.assertEqual(os.environ.get("FIREBASE_API_KEY"), "xyz")
+                # Tests (and CI) can opt out entirely.
+                os.environ.pop("FIREBASE_API_KEY", None)
+                os.environ["ICPC_SKIP_DOTENV"] = "1"
+                fr._ENV_LOADED = False
+                fr.load_env(env_file)
+                self.assertIsNone(os.environ.get("FIREBASE_API_KEY"))
+            finally:
+                os.environ.pop("FIREBASE_API_KEY", None)
+                if prev is not None:
+                    os.environ["FIREBASE_API_KEY"] = prev
+                if skip is not None:
+                    os.environ["ICPC_SKIP_DOTENV"] = skip
+                else:
+                    os.environ.pop("ICPC_SKIP_DOTENV", None)
+                fr._ENV_LOADED = False
+
+
+class StoreResourcesTest(unittest.TestCase):
+    """Store helpers must not leak SQLite connections (file descriptors)."""
+
+    @staticmethod
+    def _open_fds() -> int:
+        try:
+            return len(os.listdir("/dev/fd"))
+        except OSError:
+            return -1
+
+    def test_store_operations_do_not_leak_connections(self):
+        from texts_store import TextText, get_text, list_texts
+        from texts_store import upsert_local as upsert_text
+
+        with tempfile.TemporaryDirectory(prefix="icpc-fd-") as tmp:
+            db = Path(tmp) / "songs.db"
+            upsert_local(SongText(code="A1", title="x"), path=db)
+            baseline = self._open_fds()
+            if baseline < 0:
+                self.skipTest("/dev/fd unavailable on this platform")
+            for i in range(200):
+                upsert_local(SongText(code=f"A{i}", title="t"), path=db)
+                list_songs("t", path=db)
+                get_song("A1", path=db)
+            self.assertLess(
+                self._open_fds() - baseline, 10, "songs_store leaked connections"
+            )
+
+            tdb = Path(tmp) / "texts.db"
+            upsert_text(TextText(code="X", title="x"), path=tdb)
+            baseline = self._open_fds()
+            for i in range(200):
+                upsert_text(TextText(code=f"X{i}", title="t"), path=tdb)
+                list_texts("t", path=tdb)
+                get_text("X", path=tdb)
+            self.assertLess(
+                self._open_fds() - baseline, 10, "texts_store leaked connections"
+            )
+
+
+class PathsTest(unittest.TestCase):
+    def test_data_dir_honors_override(self):
+        import paths
+
+        with tempfile.TemporaryDirectory(prefix="icpc-data-") as tmp:
+            target = Path(tmp) / "d"
+            prev = os.environ.get("ICPC_DATA_DIR")
+            os.environ["ICPC_DATA_DIR"] = str(target)
+            paths._PATHS_CACHE.pop("data_dir", None)
+            try:
+                self.assertEqual(paths.data_dir(), target)
+                self.assertTrue(target.is_dir())
+            finally:
+                if prev is None:
+                    os.environ.pop("ICPC_DATA_DIR", None)
+                else:
+                    os.environ["ICPC_DATA_DIR"] = prev
+                paths._PATHS_CACHE.pop("data_dir", None)
+
+    def test_is_writable_false_for_readonly_dir(self):
+        import paths
+
+        with tempfile.TemporaryDirectory(prefix="icpc-ro-") as tmp:
+            ro = Path(tmp) / "ro"
+            ro.mkdir()
+            os.chmod(ro, 0o555)
+            try:
+                self.assertFalse(paths._is_writable(ro))
+            finally:
+                os.chmod(ro, 0o755)
 
 
 class SongsJsonBackupTest(unittest.TestCase):
@@ -634,6 +1017,39 @@ class AuthStatusTest(unittest.TestCase):
         with self.assertRaises(HTTPException) as ctx:
             sync_songs(authorization=None)
         self.assertEqual(ctx.exception.status_code, 401)
+
+    def test_texts_missing_token_is_401(self):
+        if os.environ.get("FIRESTORE_EMULATOR_HOST") or os.environ.get("ICPC_REQUIRE_AUTH") == "0":
+            self.skipTest("auth not required in this env")
+        from fastapi import HTTPException  # noqa: E402
+
+        from api import upsert_text_block  # noqa: E402
+
+        with self.assertRaises(HTTPException) as ctx:
+            upsert_text_block("X", {"title": "t", "body": "b"}, authorization=None)
+        self.assertEqual(ctx.exception.status_code, 401)
+
+    def test_network_error_during_token_check_is_503_not_401(self):
+        # A DNS/network failure must not surface as 401: the frontend signs the
+        # user out on 401, which is wrong for a server-side/network problem.
+        from fastapi import HTTPException  # noqa: E402
+
+        import songs_store  # noqa: E402
+
+        from api import _require_auth  # noqa: E402
+
+        orig = songs_store.verify_id_token
+
+        def boom(_token: str) -> dict:
+            raise RuntimeError("Firebase inacessível: nodename nor servname provided")
+
+        songs_store.verify_id_token = boom
+        try:
+            with self.assertRaises(HTTPException) as ctx:
+                _require_auth("Bearer some-token", "missing")
+            self.assertEqual(ctx.exception.status_code, 503)
+        finally:
+            songs_store.verify_id_token = orig
 
     def test_server_misconfig_is_503_not_401(self):
         from fastapi import HTTPException  # noqa: E402

@@ -114,6 +114,8 @@ export interface SyncResult {
   pulled: number;
   pushed: number;
   pending: number;
+  /** Non-fatal per-collection failures reported by the backend. */
+  warnings?: string[];
 }
 
 /** Único ponto de sync cloud↔local. Exige login (idToken). */
