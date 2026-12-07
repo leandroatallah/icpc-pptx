@@ -16,8 +16,12 @@ function parseWarnings(header: string | null): string[] {
   }
 }
 
-export async function generatePptx(config: unknown): Promise<GenerateResult> {
-  const res = await fetch("/api/generate", {
+export async function generatePptx(
+  config: unknown,
+  options: { skipCover?: boolean } = {},
+): Promise<GenerateResult> {
+  const url = options.skipCover ? "/api/generate?skip_cover=true" : "/api/generate";
+  const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(config),

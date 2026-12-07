@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { signOut, type User } from "firebase/auth";
 import { firebaseConfigured, getFirebaseAuth } from "../lib/firebase";
 import { loadLyrics, saveSong, searchSongs, syncNow, AuthExpiredError } from "../lib/songs";
+import { buildConfig } from "../lib/buildConfig";
+import { downloadBlob, generatePptx } from "../lib/generatePptx";
 import type { SongCatalogEntry } from "../lib/types";
 import CatalogTable from "./CatalogTable";
+import PptxPreviewModal, { type PptxPreviewData } from "./PptxPreviewModal";
 import SongFormDrawer, { type SongFormValues } from "./SongFormDrawer";
 import { inputCls } from "./adminStyles";
 
@@ -29,6 +32,9 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PptxPreviewData | null>(null);
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const autoSynced = useRef<string | null>(null);
 
   const expiredSession = (e: unknown): boolean => {
@@ -113,6 +119,52 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
       setFormError(e instanceof Error ? e.message : "Sem letra em texto ainda");
     } finally {
       setLoadingId(null);
+    }
+  };
+
+  const previewSong = async (id: string | number) => {
+    setStatus(null);
+    setPreviewError(null);
+    setPreviewingId(String(id));
+    try {
+      // Letra local (réplica) para refletir o que o editor usaria; se falhar,
+      // o backend ainda resolve o cântico pelo código no catálogo.
+      let title = String(id);
+      let paragraphs: string[] = [];
+      try {
+        const s = await loadLyrics(String(id));
+        title = s.title || title;
+        paragraphs = s.paragraphs?.length
+          ? s.paragraphs
+          : s.lyrics_text
+              .split("\n\n")
+              .map((p) => p.trim())
+              .filter(Boolean);
+      } catch {
+        // fallback: preview tenta o catálogo do backend
+      }
+      const config = buildConfig({
+        title,
+        program: [
+          {
+            id: "song-preview",
+            type: "song",
+            songId: String(id),
+            isBlank: false,
+            closed: true,
+            lyricsEdited: paragraphs.length > 0,
+            paragraphs,
+          },
+        ],
+      });
+      const { blob, filename, slides, warnings } = await generatePptx(config, {
+        skipCover: true,
+      });
+      setPreview({ blob, filename, slides, warnings });
+    } catch (e: unknown) {
+      setPreviewError(e instanceof Error ? e.message : "Falha ao gerar pré-visualização");
+    } finally {
+      setPreviewingId(null);
     }
   };
 
@@ -207,15 +259,30 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
           </button>
         </form>
         {searchError && <p role="alert" className="mt-2 text-sm text-red-700">{searchError}</p>}
+        {previewError && (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            Falha ao visualizar: {previewError}
+          </p>
+        )}
         {status && <p className="mt-2 text-sm text-stone-600">{status}</p>}
         <CatalogTable
           rows={results}
           loadingId={loadingId}
+          previewLoadingId={previewingId}
           disabled={syncing}
           emptyLabel="Nenhum cântico encontrado."
           onEdit={(id) => void openSong(id)}
+          onPreview={(id) => void previewSong(id)}
         />
       </div>
+
+      {preview && (
+        <PptxPreviewModal
+          data={preview}
+          onClose={() => setPreview(null)}
+          onDownload={() => downloadBlob(preview.filename, preview.blob)}
+        />
+      )}
 
       {form && (
         <SongFormDrawer

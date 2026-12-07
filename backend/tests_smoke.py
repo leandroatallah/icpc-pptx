@@ -185,6 +185,29 @@ class GenerationTest(unittest.TestCase):
             finally:
                 os.chdir(prev_cwd)
 
+    def test_skip_cover_renders_only_program_slides(self):
+        """Song preview: no cover slide, only title + verse slides."""
+        data = Input.from_dict(
+            _program_data(
+                {"type": "song", "songId": None,
+                 "customTitle": "Livre", "paragraphs": ["verso um", "verso dois"]}
+            )
+        )
+        args = Namespace(
+            template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
+            bible=str(ROOT / "data" / "acf.json"),
+        )
+        prev_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory(prefix="icpc-skip-cover-") as tmp:
+            os.chdir(tmp)
+            try:
+                warnings = PresentationEngine(args).generate(data, with_cover=False)
+                prs = Presentation(str(Path(tmp) / data.output_file))
+                self.assertEqual(len(prs.slides), 3)  # song title + 2 verses
+                self.assertEqual(warnings, [])
+            finally:
+                os.chdir(prev_cwd)
+
     def test_unified_text_slide_single_slide_per_combination(self):
         variants = [
             {"type": "text", "title": "Só Título", "subtitle": "", "body": ""},

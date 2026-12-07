@@ -52,7 +52,7 @@ class PresentationEngine:
         self._bible_file = Path(args.bible)
         self._logger = logging.getLogger(self.__class__.__name__)
 
-    def generate(self, data: Input) -> list[str]:
+    def generate(self, data: Input, *, with_cover: bool = True) -> list[str]:
         """Build the presentation in program[] order. Returns non-blocking warnings (Portuguese)."""
         warnings: list[str] = []
         self._validate_environment()
@@ -61,7 +61,8 @@ class PresentationEngine:
 
         out = Presentation(self._template_file)
         self._clear_slides(out)
-        self._append_cover(library, out, data.title)
+        if with_cover:
+            self._append_cover(library, out, data.title)
 
         for position, block in enumerate(data.program, start=1):
             label = f"Bloco {position}"

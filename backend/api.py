@@ -347,7 +347,7 @@ async def pdf_extract(file: UploadFile = File(...)) -> dict:
 
 
 @app.post("/api/generate")
-def generate(payload: dict) -> FileResponse:
+def generate(payload: dict, skip_cover: bool = False) -> FileResponse:
     import json as jsonlib
     import os
 
@@ -371,7 +371,9 @@ def generate(payload: dict) -> FileResponse:
         os.chdir(tmp)
         try:
             try:
-                warnings = PresentationEngine(args).generate(data)
+                warnings = PresentationEngine(args).generate(
+                    data, with_cover=not skip_cover
+                )
             except KeyError as exc:
                 detail = exc.args[0] if exc.args else str(exc)
                 raise HTTPException(status_code=422, detail=str(detail)) from exc
