@@ -10,6 +10,7 @@ import PptxPreviewModal, { type PptxPreviewData } from "./components/PptxPreview
 import SongAdmin from "./components/SongAdmin";
 import TextAdmin from "./components/TextAdmin";
 import TemplateMenu from "./components/TemplateMenu";
+import ImportarPdf from "./pages/ImportarPdf";
 import { buildConfig, toJson } from "./lib/buildConfig";
 import { createBlock, createPreset, emptyForm } from "./lib/blocks";
 import { clearCatalogCache, loadCatalog } from "./lib/catalog";
@@ -29,7 +30,7 @@ export default function App() {
   const [pptxError, setPptxError] = useState<string | null>(null);
   const [pptxResult, setPptxResult] = useState<string | null>(null);
   const [preview, setPreview] = useState<PptxPreviewData | null>(null);
-  const [view, setView] = useState<"culto" | "canticos" | "textos">("culto");
+  const [view, setView] = useState<"culto" | "canticos" | "textos" | "importar-pdf">("culto");
 
   const navClasses = (active: boolean) =>
     `rounded-md px-3 py-1 text-sm font-medium transition-colors ${
@@ -171,6 +172,13 @@ export default function App() {
             >
               Textos
             </button>
+            <button
+              type="button"
+              onClick={() => setView("importar-pdf")}
+              className={navClasses(view === "importar-pdf")}
+            >
+              Importar PDF
+            </button>
             {user && (
               <button
                 type="button"
@@ -196,6 +204,14 @@ export default function App() {
         ) : view === "textos" ? (
           <section className="space-y-4 lg:col-span-2">
             <TextAdmin user={user} onCatalogChange={refreshCatalog} onSyncStateChange={setSyncing} />
+          </section>
+        ) : view === "importar-pdf" ? (
+          <section className="lg:col-span-2">
+            <ImportarPdf
+              hasProgress={state.program.length > 0 || state.title.trim() !== ""}
+              onImport={(s) => setState(s)}
+              onBack={() => setView("culto")}
+            />
           </section>
         ) : (
         <>

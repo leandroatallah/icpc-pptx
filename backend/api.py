@@ -14,6 +14,7 @@ Endpoints:
     GET/PUT /api/texts/{code}
     POST /api/sync         -> pull + push songs AND texts (needs login)
     POST /api/generate     -> accepts canonical program[] config JSON, returns .pptx download
+    POST /api/pdf-extract  -> upload a PDF, returns config.json via Claude tool-call loop
     Serves frontend/dist/ at / when built (single-URL Docker / desktop mode).
 """
 from __future__ import annotations
@@ -32,7 +33,7 @@ from firebase_rest import load_env as _load_firebase_env  # noqa: E402
 
 _load_firebase_env()
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pptx import Presentation
@@ -299,6 +300,50 @@ def sync_songs(authorization: str | None = Header(default=None)) -> dict:
         "pending": songs_pending_count() + texts_pending_count(),
         "warnings": warnings,
     }
+
+
+@app.post("/api/pdf-extract")
+async def pdf_extract(file: UploadFile = File(...)) -> dict:
+    """Upload a reunion PDF and get back a canonical config.json string.
+
+    Claude Haiku runs the extraction using search_songs / search_texts tools
+    to look up songs and text blocks without an embedded catalog.
+    The ANTHROPIC_API_KEY must be set in backend/.env.
+
+    Returns:
+        { "config_json": "<raw JSON string>" }
+    """
+    if file.content_type not in ("application/pdf", "application/octet-stream"):
+        # Be lenient: some browsers send octet-stream for PDFs.
+        # Reject clearly non-PDF types like text/plain.
+        if file.content_type and file.content_type.startswith("text/"):
+            raise HTTPException(
+                status_code=422, detail="Envie um arquivo PDF, não texto."
+            )
+
+    pdf_bytes = await file.read()
+    if len(pdf_bytes) == 0:
+        raise HTTPException(status_code=422, detail="Arquivo PDF vazio.")
+    if len(pdf_bytes) > 20 * 1024 * 1024:  # 20 MB guard
+        raise HTTPException(status_code=413, detail="PDF muito grande (máx. 20 MB).")
+
+    try:
+        from pdf_extract import extract_config_from_pdf
+
+        config_json = extract_config_from_pdf(pdf_bytes)
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Dependência não instalada: {exc}. Execute: pip install anthropic",
+        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"Erro ao processar PDF: {exc}"
+        ) from exc
+
+    return {"config_json": config_json}
 
 
 @app.post("/api/generate")

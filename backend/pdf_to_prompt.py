@@ -8,7 +8,8 @@ On macOS the prompt is also copied to the clipboard (pbcopy) so the user can
 paste it directly into the LLM UI.
 
 Usage:
-    python backend/pdf_to_prompt.py  # no PDF or other input required; prints prompt and copies on macOS
+    python backend/pdf_to_prompt.py               # tool-aware prompt (no catalog embedded)
+    python backend/pdf_to_prompt.py --with-catalog # legacy: embed full catalog in the prompt
 """
 
 from __future__ import annotations
@@ -57,11 +58,39 @@ def _song_list(catalog: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
-    if len(sys.argv) > 1:
+def _extract_template() -> str:
+    """Read and return the raw template string from pdfToConfigPrompt.ts."""
+    template_path = FRONTEND_DIR / "src" / "lib" / "pdfToConfigPrompt.ts"
+    if not template_path.is_file():
         print(
-            "Uso: python backend/pdf_to_prompt.py "
-            "(não recebe PDF; forneça o arquivo separadamente ao LLM externo).",
+            f"❌ Template não encontrado: {template_path}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    raw = template_path.read_text(encoding="utf-8")
+    marker = "export default `"
+    start = raw.find(marker)
+    if start == -1:
+        print("❌ Não consegui achar o template no arquivo.", file=sys.stderr)
+        sys.exit(1)
+    start += len(marker)
+    end_marker = "`;"
+    end = raw.rfind(end_marker, start)
+    if end == -1:
+        print("❌ Não consegui achar o fechamento do template.", file=sys.stderr)
+        sys.exit(1)
+    return raw[start:end].replace("\\`", "`")
+
+
+def main() -> int:
+    with_catalog = "--with-catalog" in sys.argv
+    unknown = [a for a in sys.argv[1:] if a not in ("--with-catalog",)]
+    if unknown:
+        print(
+            "Uso: python backend/pdf_to_prompt.py [--with-catalog]\n"
+            "  --with-catalog   incorpora o catálogo completo no prompt (modo legado).\n"
+            "  (padrão)         gera um prompt que usa ferramentas de busca (tool-use).",
             file=sys.stderr,
         )
         return 2
@@ -71,49 +100,42 @@ def main() -> int:
         "Read the PDF directly; its layout may vary, so infer its structure from the content. "
         "No separate extracted-text file is required."
     )
-    catalog = _load_catalog()
 
-    song_list = _song_list(catalog)
-    catalog_json = json.dumps(catalog, ensure_ascii=False, indent=2)
+    prompt_template = _extract_template()
 
-    # Re-use the same template the frontend uses, so prompt + UI stay in sync.
-    template_path = FRONTEND_DIR / "src" / "lib" / "pdfToConfigPrompt.ts"
-    if not template_path.is_file():
-        print(
-            f"❌ Template não encontrado: {template_path}",
-            file=sys.stderr,
+    if with_catalog:
+        # Legacy mode: embed full catalog in the prompt text
+        catalog = _load_catalog()
+        song_list = _song_list(catalog)
+        catalog_json = json.dumps(catalog, ensure_ascii=False, indent=2)
+        prompt = (
+            prompt_template
+            .replace("<PDF_TEXT_PLACEHOLDER>", pdf_text)
+            .replace("<SONG_LIST_PLACEHOLDER>", song_list)
+            .replace("<CATALOG_JSON_PLACEHOLDER>", catalog_json)
         )
-        return 1
-
-    raw = template_path.read_text(encoding="utf-8")
-    # The template is a TS module exporting a default string literal. Extract the
-    # string content between the first backtick after "export default `" and the
-    # closing backtick that ends the literal.
-    marker = "export default `"
-    start = raw.find(marker)
-    if start == -1:
-        print("❌ Não consegui achar o template no arquivo.", file=sys.stderr)
-        return 1
-    start += len(marker)
-    # Find the closing backtick: the literal ends at the last backtick before the
-    # final semicolon/trailing code. We scan from the end for a backtick followed
-    # by optional whitespace/newlines then "`;" or end-of-significant-content.
-    # Simpler: the template literal is the whole rest of the file after the marker
-    # up to the closing backtick that is followed by ";\n".
-    end_marker = "`;"
-    end = raw.rfind(end_marker, start)
-    if end == -1:
-        print("❌ Não consegui achar o fechamento do template.", file=sys.stderr)
-        return 1
-    # Backticks are escaped in the TypeScript template literal; restore them
-    # for the standalone prompt emitted by this Python CLI.
-    prompt_template = raw[start:end].replace("\\`", "`")
-
-    prompt = (
-        prompt_template.replace("<PDF_TEXT_PLACEHOLDER>", pdf_text)
-        .replace("<SONG_LIST_PLACEHOLDER>", song_list)
-        .replace("<CATALOG_JSON_PLACEHOLDER>", catalog_json)
-    )
+        catalog_note = f"catálogo: {len(catalog)} cânticos (embutido)"
+    else:
+        # Tool-use mode: replace catalog placeholders with tool instructions
+        tool_instructions = (
+            "You have two tools available:\n"
+            "- **search_songs(query)**: search the registered song catalog by title or lyric fragment.\n"
+            "- **search_texts(query)**: search registered text-block presets by title or body fragment.\n\n"
+            "Use these tools to look up songs and texts as you read the PDF. "
+            "Do not guess catalog codes — always search to confirm a match."
+        )
+        prompt = (
+            prompt_template
+            .replace("<PDF_TEXT_PLACEHOLDER>", pdf_text)
+            .replace(
+                "<REGISTERED_SONGS>\n<SONG_LIST_PLACEHOLDER>\n</REGISTERED_SONGS>",
+                "<REGISTERED_SONGS>\n(Use the search_songs tool to look up songs by title or lyrics.)\n</REGISTERED_SONGS>",
+            )
+            .replace("<SONG_LIST_PLACEHOLDER>", "(Use the search_songs tool to look up songs.)")
+            .replace("```\n<CATALOG_JSON_PLACEHOLDER>\n```", tool_instructions)
+            .replace("<CATALOG_JSON_PLACEHOLDER>", tool_instructions)
+        )
+        catalog_note = "catálogo: via ferramentas (tool-use)"
 
     # Emit only the prompt to stdout, so shell redirection remains useful.
     print(prompt)
@@ -144,7 +166,7 @@ def main() -> int:
     # Stats go to stderr so they do not pollute redirected prompt output.
     print(
         f"\n📊 Prompt: {len(prompt):,} chars | "
-        f"catálogo: {len(catalog)} cânticos | PDF: fornecido separadamente ao LLM",
+        f"{catalog_note} | PDF: fornecido separadamente ao LLM",
         file=sys.stderr,
     )
     return 0
