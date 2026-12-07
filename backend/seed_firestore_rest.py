@@ -6,7 +6,7 @@ Requer no console Firebase:
   3. Usuário equipe criado em Auth (email/senha).
 
 Uso (da raiz do repo):
-  FIREBASE_API_KEY=... FIREBASE_PROJECT_ID=meuapp-8bf8d \\
+  FIREBASE_API_KEY=... FIREBASE_PROJECT_ID=... \\
     FIREBASE_EMAIL=equipe@... FIREBASE_PASSWORD=... \\
     backend/.venv/bin/python backend/seed_firestore_rest.py [--dry-run]
 
