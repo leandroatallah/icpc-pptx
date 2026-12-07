@@ -121,6 +121,7 @@ Accent-insensitive search using Unicode folding:
 - "oracao" matches "ORAÇÃO", "ORACAO-OFERTORIO"
 - "Kyrie" matches "KYRIE"
 - "aviso" matches "AVISOS", "ENCERRAMENTO" (body contains "avisos")
+- Codes are searchable too: "bencao" matches code "BÊNÇÃO" (partial codes also work)
 
 ## Integration Points
 

@@ -150,10 +150,19 @@ def init_db(path: Path | None = None) -> Path:
                 subtitle TEXT NOT NULL DEFAULT '',
                 fold_title TEXT NOT NULL DEFAULT '',
                 fold_body TEXT NOT NULL DEFAULT '',
+                fold_code TEXT NOT NULL DEFAULT '',
                 updated_at TEXT NOT NULL DEFAULT '',
                 dirty INTEGER NOT NULL DEFAULT 0
             )"""
         )
+        cols = {row[1] for row in con.execute("PRAGMA table_info(texts)")}
+        if "fold_code" not in cols:
+            con.execute("ALTER TABLE texts ADD COLUMN fold_code TEXT NOT NULL DEFAULT ''")
+            rows = con.execute("SELECT code FROM texts").fetchall()
+            con.executemany(
+                "UPDATE texts SET fold_code=? WHERE code=?",
+                [(fold(code), code) for (code,) in rows],
+            )
         con.execute(
             """CREATE TABLE IF NOT EXISTS pending_writes(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -168,7 +177,7 @@ def init_db(path: Path | None = None) -> Path:
 
 
 def _row_to_text(row: tuple) -> TextText:
-    code, title, body, subtitle, _ft, _fb, _updated_at, _dirty = row
+    code, title, body, subtitle, _ft, _fb, _fc, _updated_at, _dirty = row
     return TextText(
         code=code,
         title=title,
@@ -183,11 +192,12 @@ def upsert_local(text: TextText, dirty: int = 0, path: Path | None = None) -> No
     with closing(sqlite3.connect(str(db))) as con:
         con.execute(
             """INSERT INTO texts(code,title,body,subtitle,fold_title,fold_body,
-               updated_at,dirty)
-           VALUES(?,?,?,?,?,?,?,?)
+               fold_code,updated_at,dirty)
+           VALUES(?,?,?,?,?,?,?,?,?)
            ON CONFLICT(code) DO UPDATE SET
              title=excluded.title, body=excluded.body, subtitle=excluded.subtitle,
              fold_title=excluded.fold_title, fold_body=excluded.fold_body,
+             fold_code=excluded.fold_code,
              updated_at=excluded.updated_at,
              dirty=excluded.dirty""",
             (
@@ -197,6 +207,7 @@ def upsert_local(text: TextText, dirty: int = 0, path: Path | None = None) -> No
                 text.subtitle,
                 fold(text.title),
                 fold(text.body),
+                fold(text.code.upper()),
                 text.updated_at or _now_iso(),
                 dirty,
             ),
@@ -208,7 +219,12 @@ def get_text(code: str, path: Path | None = None) -> TextText | None:
     _ensure_seeded_from_backup(path)
     db = init_db(path)
     with closing(sqlite3.connect(str(db))) as con:
-        cur = con.execute("SELECT * FROM texts WHERE code=?", (code.upper(),))
+        cur = con.execute(
+            """SELECT code,title,body,subtitle,fold_title,fold_body,fold_code,
+                      updated_at,dirty
+               FROM texts WHERE code=?""",
+            (code.upper(),),
+        )
         row = cur.fetchone()
     return _row_to_text(row) if row else None
 
@@ -219,14 +235,21 @@ def list_texts(query: str = "", limit: int = 200, path: Path | None = None) -> l
     q = fold(query.strip()) if query else ""
     with closing(sqlite3.connect(str(db))) as con:
         if not q:
-            cur = con.execute("SELECT * FROM texts ORDER BY code LIMIT ?", (limit,))
+            cur = con.execute(
+                """SELECT code,title,body,subtitle,fold_title,fold_body,fold_code,
+                          updated_at,dirty
+                   FROM texts ORDER BY code LIMIT ?""",
+                (limit,),
+            )
         else:
             like = f"%{q}%"
             cur = con.execute(
-                """SELECT * FROM texts
-                   WHERE fold_title LIKE ? OR fold_body LIKE ? OR lower(code)=?
+                """SELECT code,title,body,subtitle,fold_title,fold_body,fold_code,
+                          updated_at,dirty
+                   FROM texts
+                   WHERE fold_title LIKE ? OR fold_body LIKE ? OR fold_code LIKE ?
                    ORDER BY code LIMIT ?""",
-                (like, like, q.upper(), limit),
+                (like, like, like, limit),
             )
         rows = cur.fetchall()
     return [_row_to_text(r) for r in rows]

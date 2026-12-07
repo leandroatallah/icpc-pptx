@@ -119,8 +119,8 @@ def main() -> int:
         # Tool-use mode: replace catalog placeholders with tool instructions
         tool_instructions = (
             "You have two tools available:\n"
-            "- **search_songs(query)**: search the registered song catalog by title or lyric fragment.\n"
-            "- **search_texts(query)**: search registered text-block presets by title or body fragment.\n\n"
+            "- **search_songs(query)**: search the registered song catalog by title, lyric fragment, or code.\n"
+            "- **search_texts(query)**: search registered text-block presets by title, body fragment, or code.\n\n"
             "Use these tools to look up songs and texts as you read the PDF. "
             "Do not guess catalog codes — always search to confirm a match."
         )
@@ -129,7 +129,7 @@ def main() -> int:
             .replace("<PDF_TEXT_PLACEHOLDER>", pdf_text)
             .replace(
                 "<REGISTERED_SONGS>\n<SONG_LIST_PLACEHOLDER>\n</REGISTERED_SONGS>",
-                "<REGISTERED_SONGS>\n(Use the search_songs tool to look up songs by title or lyrics.)\n</REGISTERED_SONGS>",
+                "<REGISTERED_SONGS>\n(Use the search_songs tool to look up songs by title, lyrics, or code.)\n</REGISTERED_SONGS>",
             )
             .replace("<SONG_LIST_PLACEHOLDER>", "(Use the search_songs tool to look up songs.)")
             .replace("```\n<CATALOG_JSON_PLACEHOLDER>\n```", tool_instructions)

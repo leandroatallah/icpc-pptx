@@ -483,6 +483,9 @@ class SongsStoreTest(unittest.TestCase):
             self.assertEqual(get_song("a99", path=db).title, "Três Coisas")
             # "tres" matches "Três" via fold column.
             self.assertEqual(len(list_songs("tres", path=db)), 1)
+            # Code is searchable too, including partial matches.
+            self.assertEqual(len(list_songs("a9", path=db)), 1)
+            self.assertEqual(len(list_songs("99", path=db)), 1)
             self.assertEqual(len(list_songs("inexistente", path=db)), 0)
 
     def test_engine_reads_text_store(self):
@@ -646,6 +649,17 @@ class TextsStoreTest(unittest.TestCase):
             self.assertEqual(get_text("ORAÇÃO", path=db).paragraphs, ["Parágrafo um.", "Parágrafo dois."])
             # "oracao" matches "Oração" via fold column (accent-insensitive).
             self.assertEqual(len(list_texts("oracao", path=db)), 1)
+            # Code is searchable too, including accents and partial matches.
+            upsert_local(
+                TextText(
+                    code="BÊNÇÃO",
+                    title="Título Neutro",
+                    body="Corpo sem o termo.",
+                ),
+                path=db,
+            )
+            self.assertEqual([t.code for t in list_texts("bencao", path=db)], ["BÊNÇÃO"])
+            self.assertEqual([t.code for t in list_texts("bênç", path=db)], ["BÊNÇÃO"])
             self.assertEqual(len(list_texts("inexistente", path=db)), 0)
 
 

@@ -3,8 +3,8 @@
 The LLM is given the prompt template (without an embedded catalog) plus two
 tools it can call as many times as it needs:
 
-  search_songs(query)  — accent-insensitive search over titles + lyrics
-  search_texts(query)  — accent-insensitive search over text-block titles + body
+  search_songs(query)  — accent-insensitive search over titles, lyrics + codes
+  search_texts(query)  — accent-insensitive search over text-block titles, body + codes
 
 The backend executes each tool call against the local SQLite replica and feeds
 the results back until Claude produces the final JSON (stop_reason == "end_turn").
@@ -55,7 +55,7 @@ TOOLS: list[dict] = [
     {
         "name": "search_texts",
         "description": (
-            "Search the registered text-block presets by title or body content. "
+            "Search the registered text-block presets by title, body content, or code. "
             "Returns matching text blocks with code, title, subtitle, and body. "
             "Call this to find canonical preset text blocks (prayers, announcements, etc.) "
             "that match content in the PDF."
@@ -66,8 +66,8 @@ TOOLS: list[dict] = [
                 "query": {
                     "type": "string",
                     "description": (
-                        "Search term: a text block title or body fragment "
-                        "(e.g. 'ofertório', 'pai nosso', 'avisos'). Returns up to 10 results."
+                        "Search term: a text block title, body fragment, or catalog code "
+                        "(e.g. 'ofertório', 'pai nosso', 'AVISOS'). Returns up to 10 results."
                     ),
                 }
             },
@@ -162,8 +162,8 @@ def _build_system_prompt() -> str:
     # Replace static catalog placeholders with tool-use instructions
     tool_instructions = (
         "You have two tools available:\n"
-        "- **search_songs(query)**: search the registered song catalog by title or lyric fragment.\n"
-        "- **search_texts(query)**: search registered text-block presets by title or body fragment.\n\n"
+        "- **search_songs(query)**: search the registered song catalog by title, lyric fragment, or code.\n"
+        "- **search_texts(query)**: search registered text-block presets by title, body fragment, or code.\n\n"
         "Use these tools to look up songs and texts as you read the PDF. "
         "Do not guess catalog codes — always search to confirm a match. "
         "If no match is found after searching, treat the song as custom (songId: null)."
@@ -174,7 +174,7 @@ def _build_system_prompt() -> str:
         .replace(
             # Remove the full static registered-songs section
             "<REGISTERED_SONGS>\n<SONG_LIST_PLACEHOLDER>\n</REGISTERED_SONGS>",
-            "<REGISTERED_SONGS>\n(Use the search_songs tool to look up songs by title or lyrics.)\n</REGISTERED_SONGS>",
+            "<REGISTERED_SONGS>\n(Use the search_songs tool to look up songs by title, lyrics, or code.)\n</REGISTERED_SONGS>",
         )
         .replace("<SONG_LIST_PLACEHOLDER>", "(Use the search_songs tool to look up songs.)")
         .replace(

@@ -74,7 +74,7 @@ export async function searchTexts(query: string, limit = 8): Promise<TextCatalog
         (e) =>
           localFold(e.title).includes(q) ||
           localFold(localBody(e)).includes(q) ||
-          localCode(e).toLowerCase() === q,
+          localFold(localCode(e)).includes(q),
       )
     : all
   ).slice(0, limit);

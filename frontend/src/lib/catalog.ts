@@ -63,7 +63,7 @@ export function searchCatalog(
     .filter(
       (e) =>
         fold(e.title).includes(q) ||
-        String(e.id).toLowerCase() === q,
+        fold(String(e.id)).includes(q),
     )
     .slice(0, limit);
 }

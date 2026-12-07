@@ -146,11 +146,20 @@ def init_db(path: Path | None = None) -> Path:
                 lyrics_text TEXT NOT NULL DEFAULT '',
                 fold_title TEXT NOT NULL DEFAULT '',
                 fold_lyrics TEXT NOT NULL DEFAULT '',
+                fold_code TEXT NOT NULL DEFAULT '',
                 is_child INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL DEFAULT '',
                 dirty INTEGER NOT NULL DEFAULT 0
             )"""
         )
+        cols = {row[1] for row in con.execute("PRAGMA table_info(songs)")}
+        if "fold_code" not in cols:
+            con.execute("ALTER TABLE songs ADD COLUMN fold_code TEXT NOT NULL DEFAULT ''")
+            rows = con.execute("SELECT code FROM songs").fetchall()
+            con.executemany(
+                "UPDATE songs SET fold_code=? WHERE code=?",
+                [(fold(code), code) for (code,) in rows],
+            )
         con.execute(
             """CREATE TABLE IF NOT EXISTS pending_writes(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -165,7 +174,7 @@ def init_db(path: Path | None = None) -> Path:
 
 
 def _row_to_song(row: tuple) -> SongText:
-    code, title, lyrics_text, _ft, _fl, _is_child, _updated_at, _dirty = row
+    code, title, lyrics_text, _ft, _fl, _fc, _is_child, _updated_at, _dirty = row
     return SongText(
         code=code,
         title=title,
@@ -178,11 +187,12 @@ def upsert_local(song: SongText, dirty: int = 0, path: Path | None = None) -> No
     db = init_db(path)
     with closing(sqlite3.connect(str(db))) as con:
         con.execute(                """INSERT INTO songs(code,title,lyrics_text,fold_title,fold_lyrics,
-                   updated_at,dirty)
-               VALUES(?,?,?,?,?,?,?)
+                   fold_code,updated_at,dirty)
+               VALUES(?,?,?,?,?,?,?,?)
                ON CONFLICT(code) DO UPDATE SET
                  title=excluded.title, lyrics_text=excluded.lyrics_text,
                  fold_title=excluded.fold_title, fold_lyrics=excluded.fold_lyrics,
+                 fold_code=excluded.fold_code,
                  updated_at=excluded.updated_at,
                  dirty=excluded.dirty""",
             (
@@ -191,6 +201,7 @@ def upsert_local(song: SongText, dirty: int = 0, path: Path | None = None) -> No
                 song.lyrics_text,
                 fold(song.title),
                 fold(song.lyrics_text),
+                fold(song.code.upper()),
                 song.updated_at or _now_iso(),
                 dirty,
             ),
@@ -202,7 +213,12 @@ def get_song(code: str, path: Path | None = None) -> SongText | None:
     _ensure_seeded_from_backup(path)
     db = init_db(path)
     with closing(sqlite3.connect(str(db))) as con:
-        cur = con.execute("SELECT * FROM songs WHERE code=?", (code.upper(),))
+        cur = con.execute(
+            """SELECT code,title,lyrics_text,fold_title,fold_lyrics,fold_code,
+                      is_child,updated_at,dirty
+               FROM songs WHERE code=?""",
+            (code.upper(),),
+        )
         row = cur.fetchone()
     return _row_to_song(row) if row else None
 
@@ -213,14 +229,21 @@ def list_songs(query: str = "", limit: int = 200, path: Path | None = None) -> l
     q = fold(query.strip()) if query else ""
     with closing(sqlite3.connect(str(db))) as con:
         if not q:
-            cur = con.execute("SELECT * FROM songs ORDER BY code LIMIT ?", (limit,))
+            cur = con.execute(
+                """SELECT code,title,lyrics_text,fold_title,fold_lyrics,fold_code,
+                          is_child,updated_at,dirty
+                   FROM songs ORDER BY code LIMIT ?""",
+                (limit,),
+            )
         else:
             like = f"%{q}%"
             cur = con.execute(
-                """SELECT * FROM songs
-                   WHERE fold_title LIKE ? OR fold_lyrics LIKE ? OR lower(code)=?
+                """SELECT code,title,lyrics_text,fold_title,fold_lyrics,fold_code,
+                          is_child,updated_at,dirty
+                   FROM songs
+                   WHERE fold_title LIKE ? OR fold_lyrics LIKE ? OR fold_code LIKE ?
                    ORDER BY code LIMIT ?""",
-                (like, like, q.upper(), limit),
+                (like, like, like, limit),
             )
         rows = cur.fetchall()
     return [_row_to_song(r) for r in rows]

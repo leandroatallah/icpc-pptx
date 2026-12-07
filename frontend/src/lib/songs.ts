@@ -74,7 +74,7 @@ export async function searchSongs(query: string, limit = 8): Promise<SongCatalog
         (e) =>
           localFold(e.title).includes(q) ||
           localFold(localLyrics(e)).includes(q) ||
-          localCode(e).toLowerCase() === q,
+          localFold(localCode(e)).includes(q),
       )
     : all
   ).slice(0, limit);
