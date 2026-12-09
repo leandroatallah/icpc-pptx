@@ -1,6 +1,6 @@
 # AGENTS.md — ICPC PPTX (monorepo)
 
-Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `backend/` (Python FastAPI + PresentationEngine) generates PPTX; `data/` single source (Template/songs.json+songs.db/acf.json); `shared/schema.json` canonical contract; `src-tauri/` desktop shell. UI language: Portuguese. Code keys: English; user-visible values: Portuguese.
+Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `backend/` (Python FastAPI + PresentationEngine) generates PPTX; `data/` single source (Template/songs.json+songs.db/acf.json); `shared/schema.json` canonical contract. UI language: Portuguese. Code keys: English; user-visible values: Portuguese.
 
 ## Commands
 
@@ -16,7 +16,7 @@ Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `bac
 - Form starts empty (`emptyForm()`); draft persists in localStorage key `icpc-config-draft-v3`.
 - Styling: light UI, olive (`olive-*` theme tokens in `frontend/src/index.css`) for highlights/primary actions; no CDN Tailwind.
 - Copy/Download emit the canonical format.
-- Backend imports assume CWD=`backend/` (`from model...`, `from operations...`, `from paths...`); `backend/paths.py:resource_path()` resolves `data/` for dev, `sys._MEIPASS` (PyInstaller), and `ICPC_RESOURCE_DIR` (Tauri).
+- Backend imports assume CWD=`backend/` (`from model...`, `from operations...`, `from paths...`); `backend/paths.py:resource_path()` resolves `data/` for dev, `sys._MEIPASS` (PyInstaller), and `ICPC_RESOURCE_DIR` (bundled/desktop).
 
 ## Conventions
 

@@ -1,4 +1,4 @@
-"""Resolve bundled resource paths for dev, PyInstaller, and Tauri sidecar."""
+"""Resolve bundled resource paths for dev and PyInstaller builds."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ def repo_root() -> Path:
 def resource_path(relative: str) -> Path:
     """Return absolute path for a repo-relative resource.
 
-    PyInstaller sets sys._MEIPASS; Tauri sets ICPC_RESOURCE_DIR.
+    PyInstaller sets sys._MEIPASS; ICPC_RESOURCE_DIR overrides for bundled installs.
     Fallback: repo root on disk (dev / Docker).
     """
     import os

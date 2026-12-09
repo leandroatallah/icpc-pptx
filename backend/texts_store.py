@@ -4,7 +4,7 @@ Design:
 - Firestore collection `texts/{CODE}` is source of truth when online.
   Doc fields: {code, title, body, subtitle, updated_at, updated_by}.
 - SQLite file (default data/texts.db via resource_path) is offline replica
-  for Tauri/desktop + backend generate fallback. Same shape + fold columns
+  for desktop bundles + backend generate fallback. Same shape + fold columns
   for accent-insensitive search (mirrors frontend fold()).
 - All firebase imports lazy so stdlib smoke tests keep working without
   firebase-admin installed or credentials configured.

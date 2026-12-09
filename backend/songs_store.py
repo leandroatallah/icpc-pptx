@@ -5,7 +5,7 @@ Design:
   Doc fields: {code, title, lyrics_text, updated_at, updated_by}.
   `lyrics_text` paragraphs separated by blank line (\\n\\n).
 - SQLite file (default data/songs.db via resource_path) is offline replica
-  for Tauri/desktop + backend generate fallback. Same shape + fold columns
+  for desktop bundles + backend generate fallback. Same shape + fold columns
   for accent-insensitive search (mirrors frontend fold()).
 - All firebase imports lazy so stdlib smoke tests keep working without
   firebase-admin installed or credentials configured.
