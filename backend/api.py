@@ -7,6 +7,7 @@ Run from backend/:
 
 Endpoints:
     GET  /health
+    GET  /api/config       -> runtime feature flags (pdfEnabled)
     GET  /api/catalog      -> [{id, title}] from SQLite, else data/songs.json
     GET  /api/songs        -> search songs in the local replica
     GET/PUT /api/songs/{code}
@@ -19,6 +20,7 @@ Endpoints:
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 from argparse import Namespace
@@ -50,6 +52,12 @@ def health() -> dict:
     return {"ok": True}
 
 
+@app.get("/api/config")
+def get_config() -> dict:
+    """Runtime feature flags consumed by the frontend navigation."""
+    return {"pdfEnabled": os.environ.get("ICPC_ENABLE_PDF", "0") == "1"}
+
+
 def _require_auth(authorization: str | None, missing_detail: str) -> str:
     """Validate Firebase idToken. Returns updated_by email/uid.
 
@@ -59,8 +67,6 @@ def _require_auth(authorization: str | None, missing_detail: str) -> str:
     Emulator dev (FIRESTORE_EMULATOR_HOST set) allows missing token as 'dev'.
     Any valid account is accepted: keep Firebase signup closed in the console.
     """
-    import os
-
     token = ""
     if (authorization or "").startswith("Bearer "):
         token = authorization[len("Bearer ") :].strip()

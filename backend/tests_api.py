@@ -51,6 +51,16 @@ class ApiSmokeTest(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"ok": True})
 
+    def test_config_reports_pdf_flag(self):
+        with patch.dict(os.environ, {"ICPC_ENABLE_PDF": "0"}):
+            res = self.client.get("/api/config")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"pdfEnabled": False})
+        with patch.dict(os.environ, {"ICPC_ENABLE_PDF": "1"}):
+            res = self.client.get("/api/config")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"pdfEnabled": True})
+
     def test_catalog(self):
         res = self.client.get("/api/catalog")
         self.assertEqual(res.status_code, 200)

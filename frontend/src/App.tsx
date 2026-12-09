@@ -16,6 +16,7 @@ import { createBlock, createPreset, emptyForm } from "./lib/blocks";
 import { clearCatalogCache, loadCatalog } from "./lib/catalog";
 import { firebaseConfigured, getFirebaseAuth } from "./lib/firebase";
 import { downloadBlob, generatePptx } from "./lib/generatePptx";
+import { loadRuntimeConfig } from "./lib/runtimeConfig";
 import { loadDraft, saveDraft } from "./lib/storage";
 import type { BlockType, FormState, SongCatalogEntry } from "./lib/types";
 import { collectIssues, validateBlock, validateFormFields } from "./lib/validation";
@@ -35,6 +36,8 @@ export default function App() {
   const [pptxResult, setPptxResult] = useState<string | null>(null);
   const [preview, setPreview] = useState<PptxPreviewData | null>(null);
   const [view, setView] = useState<"culto" | "canticos" | "textos" | "importar-pdf">("culto");
+  // null = ainda não consultado; fallback para a flag de build se o backend falhar.
+  const [pdfEnabled, setPdfEnabled] = useState<boolean | null>(null);
 
   const navClasses = (active: boolean) =>
     `rounded-md px-3 py-1 text-sm font-medium transition-colors ${
@@ -63,6 +66,12 @@ export default function App() {
     loadCatalog().then(setCatalog).catch((e: unknown) => {
       setCatalogError(e instanceof Error ? e.message : "Erro desconhecido");
     });
+  }, []);
+
+  useEffect(() => {
+    loadRuntimeConfig()
+      .then((runtime) => setPdfEnabled(runtime.pdfEnabled))
+      .catch(() => setPdfEnabled(PDF_ENABLED));
   }, []);
 
   const refreshCatalog = () => {
@@ -180,15 +189,28 @@ export default function App() {
                 Textos
               </button>
             )}
-            {PDF_ENABLED && (
-              <button
-                type="button"
-                onClick={() => setView("importar-pdf")}
-                className={navClasses(view === "importar-pdf")}
-              >
-                Importar PDF
-              </button>
-            )}
+            {PDF_ENABLED &&
+              (pdfEnabled === false ? (
+                <span title="Não disponível" className="inline-flex">
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    title="Não disponível"
+                    className="cursor-not-allowed rounded-md border border-stone-300 bg-white px-3 py-1 text-sm font-medium text-stone-400"
+                  >
+                    Importar PDF
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setView("importar-pdf")}
+                  className={navClasses(view === "importar-pdf")}
+                >
+                  Importar PDF
+                </button>
+              ))}
             {user && (
               <button
                 type="button"
@@ -215,7 +237,7 @@ export default function App() {
           <section className="space-y-4 lg:col-span-2">
             <TextAdmin user={user} onCatalogChange={refreshCatalog} onSyncStateChange={setSyncing} />
           </section>
-        ) : view === "importar-pdf" && PDF_ENABLED ? (
+        ) : view === "importar-pdf" && PDF_ENABLED && pdfEnabled !== false ? (
           <section className="lg:col-span-2">
             <ImportarPdf
               hasProgress={state.program.length > 0 || state.title.trim() !== ""}

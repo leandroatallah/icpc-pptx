@@ -50,7 +50,7 @@ docker run --rm -p 8080:8080 \
 Runtime env:
 
 - `ICPC_REQUIRE_AUTH=1` (default) — `POST /api/generate`, `POST /api/sync`, `PUT /api/*` exigem `Authorization: Bearer <idToken>`. Qualquer conta Firebase válida é aceita: mantenha o cadastro fechado no console (Authentication > Settings) já que não há allowlist.
-- `ICPC_ENABLE_PDF=0` (default) — `POST /api/pdf-extract` responde 503.
+- `ICPC_ENABLE_PDF=0` (default) — `POST /api/pdf-extract` responde 503 e o item "Importar PDF" do menu fica desabilitado (tooltip "Não disponível"), via `GET /api/config`.
 - `ICPC_DATA_DIR=/tmp/icpc-data` — réplica SQLite gravável (a imagem já define).
 
 `files.template` do payload é ignorado: o backend sempre usa `data/ICPC_Culto_Dominical_Template.pptx`.
