@@ -82,7 +82,7 @@ Use when the PDF song **matches** a registered song (by lyrics or explicit code/
 }
 \`\`\`
 
-- \`songId\` is the **catalog code** (e.g. \`"A1"\`, \`"C3"\`), as a string. Match case-insensitively, but emit the code in canonical uppercase (e.g. \`"A1"\`, not \`"a1"\`).
+- \`songId\` is the **catalog code** (e.g. \`"A1"\`, \`"C3"\`, \`"CPC001"\`), as a string. Match case-insensitively, but emit the code in canonical uppercase (e.g. \`"A1"\`, not \`"a1"\`).
 - Do not add \`customTitle\`, \`paragraphs\`, or UI-only fields to a catalog song. The engine fills lyrics from the database at render time.
 
 ### Song block — CUSTOM / unknown song (lyrics given in the PDF but NOT in the catalog)
@@ -165,7 +165,7 @@ Any lyrics copied into the resulting JSON are only for this non-commercial churc
 
 You have the complete registered catalog (codes + titles + lyrics) below. Use it to decide, for each song in the PDF, whether to emit a catalog song block (\`songId\` = code) or a custom song block (\`songId: null\` + \`customTitle\` + \`paragraphs\`).
 
-1. If the PDF **explicitly states the song code** (e.g. "A15" or "C3"), emit a catalog song block with that \`songId\`. Still double-check that the code exists in the catalog; if the stated code is not present, treat the song as custom.
+1. If the PDF **explicitly states the song code** (e.g. "A15", "C3" or "CPC001"), emit a catalog song block with that \`songId\`. Still double-check that the code exists in the catalog; if the stated code is not present, treat the song as custom.
 2. If the PDF does not state a code but the **lyrics match** a registered song, emit a catalog song block with that song's code.
 3. If the lyrics do **not** match any registered song, emit a **custom song block** with \`songId: null\`, \`customTitle\`, and \`paragraphs\`. Use the title given in the PDF when available.
 4. When in doubt between "similar but not identical" lyrics and a catalog song, treat it as **custom** unless you are confident the lyrics are the same song. It is better to carry the lyrics inline than to mislabel a song.

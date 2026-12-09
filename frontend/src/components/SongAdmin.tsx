@@ -175,8 +175,8 @@ export default function SongAdmin({ user, onCatalogChange, onSyncStateChange }: 
       setFormError("Código obrigatório (ex. A23).");
       return;
     }
-    if (!code.startsWith("A") && !code.startsWith("C")) {
-      setFormError("Código deve começar com A ou C.");
+    if (!/^(?:[AC]|CPC)\d+$/.test(code)) {
+      setFormError("Código deve ser A123, C3 ou CPC001.");
       return;
     }
     if (!title) {

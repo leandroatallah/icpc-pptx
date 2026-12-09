@@ -82,13 +82,15 @@ class InputProgramTest(unittest.TestCase):
             _program_data(
                 {"type": "song", "songId": 23},
                 {"type": "song", "songId": "C3"},
+                {"type": "song", "songId": "CPC001"},
                 {"type": "song", "songId": None,
                  "customTitle": "Livre", "paragraphs": ["a", "b"]},
             )
         )
         self.assertEqual(data.program[0].catalog_code(), "A23")
         self.assertEqual(data.program[1].catalog_code(), "C3")
-        self.assertTrue(data.program[2].is_blank_song)
+        self.assertEqual(data.program[2].catalog_code(), "CPC001")
+        self.assertTrue(data.program[3].is_blank_song)
 
     def test_supper_is_block_only(self):
         data = Input.from_dict(_program_data({"type": "supper", "notes": "Ceia"}))

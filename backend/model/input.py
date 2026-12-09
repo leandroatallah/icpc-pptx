@@ -4,7 +4,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
-_SONG_CODE_RE = re.compile(r"^[AC]\d+$", re.IGNORECASE)
+_SONG_CODE_RE = re.compile(r"^(?:[AC]|CPC)\d+$", re.IGNORECASE)
 
 
 def slugify(title: str, limit: int = 60) -> str:
@@ -33,7 +33,7 @@ class ProgramBlock:
         return self.type == "song" and self.song_id is None
 
     def catalog_code(self) -> str:
-        """Canonical catalog code (e.g. 'A23', 'C3') for a non-blank song."""
+        """Canonical catalog code (e.g. 'A23', 'C3', 'CPC001') for a non-blank song."""
         if self.type != "song" or self.song_id is None:
             raise ValueError("Bloco não é um cântico do catálogo.")
         raw = str(self.song_id).strip()

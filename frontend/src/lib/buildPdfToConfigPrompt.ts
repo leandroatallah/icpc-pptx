@@ -56,7 +56,7 @@ function catalogToSongList(catalog: Array<{ code: string; title: string }>): str
   }
   lines.push(
     "",
-    `Total: ${catalog.length} registered songs. Codes follow the pattern A1–A57 (adult) and C1–C12 (children).`,
+    `Total: ${catalog.length} registered songs. Codes follow the pattern A1–A57 (adult), C1–C12 (children) and CPC001–CPC175 (songbook).`,
   );
   return lines.join("\n");
 }

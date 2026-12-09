@@ -13,7 +13,7 @@
   },
   {
     "id": "A12",
-    "title": "Quebrantado"
+    "title": "Quebrantado1"
   },
   {
     "id": "A13",
@@ -278,5 +278,609 @@
   {
     "id": "C9",
     "title": "Pare! Eu vou contar-lhes"
+  },
+  {
+    "id": "CPC001",
+    "title": "Buscai primeiro"
+  },
+  {
+    "id": "CPC002",
+    "title": "Aquele que habita"
+  },
+  {
+    "id": "CPC003",
+    "title": "A tua graça"
+  },
+  {
+    "id": "CPC004",
+    "title": "Quem é Deus"
+  },
+  {
+    "id": "CPC005",
+    "title": "Celebrai"
+  },
+  {
+    "id": "CPC006",
+    "title": "A ti Senhor"
+  },
+  {
+    "id": "CPC007",
+    "title": "Ó profundidade"
+  },
+  {
+    "id": "CPC008",
+    "title": "Senhor Deus está no meio de ti"
+  },
+  {
+    "id": "CPC009",
+    "title": "Quão amáveis"
+  },
+  {
+    "id": "CPC010",
+    "title": "O mistério da Piedade"
+  },
+  {
+    "id": "CPC011",
+    "title": "Grande é o Senhor"
+  },
+  {
+    "id": "CPC013",
+    "title": "Cântico de Maria"
+  },
+  {
+    "id": "CPC015",
+    "title": "Videira verdadeira"
+  },
+  {
+    "id": "CPC016",
+    "title": "Santo é o Senhor"
+  },
+  {
+    "id": "CPC017",
+    "title": "Se confessarmos"
+  },
+  {
+    "id": "CPC018",
+    "title": "Aquele que me ama"
+  },
+  {
+    "id": "CPC020",
+    "title": "O fim da Lei é Cristo"
+  },
+  {
+    "id": "CPC021",
+    "title": "O Espírito do Senhor"
+  },
+  {
+    "id": "CPC023",
+    "title": "Quem nos separará"
+  },
+  {
+    "id": "CPC025",
+    "title": "Espírito Santo"
+  },
+  {
+    "id": "CPC026",
+    "title": "Nas estrelas vejo a sua mão"
+  },
+  {
+    "id": "CPC027",
+    "title": "Ensina-me"
+  },
+  {
+    "id": "CPC029",
+    "title": "Não existe nada melhor"
+  },
+  {
+    "id": "CPC031",
+    "title": "Pão da Vida"
+  },
+  {
+    "id": "CPC032",
+    "title": "Alegria"
+  },
+  {
+    "id": "CPC033",
+    "title": "Um só rebanho"
+  },
+  {
+    "id": "CPC034",
+    "title": "Eis-me aqui"
+  },
+  {
+    "id": "CPC036",
+    "title": "Ame ao Senhor"
+  },
+  {
+    "id": "CPC037",
+    "title": "A igreja em adoração"
+  },
+  {
+    "id": "CPC039",
+    "title": "Doxologia"
+  },
+  {
+    "id": "CPC040",
+    "title": "A ti, ó Deus, Altíssimo Senhor"
+  },
+  {
+    "id": "CPC041",
+    "title": "Vós criaturas de Deus Pai"
+  },
+  {
+    "id": "CPC042",
+    "title": "Santo! Santo! Santo! Deus Onipotente!"
+  },
+  {
+    "id": "CPC043",
+    "title": "Vamos nós louvar a Deus, Vamos! Vamos!"
+  },
+  {
+    "id": "CPC044",
+    "title": "Seja louvado o Deus supremo"
+  },
+  {
+    "id": "CPC046",
+    "title": "Ao Deus de Abraão"
+  },
+  {
+    "id": "CPC047",
+    "title": "Altamente os céus proclamam"
+  },
+  {
+    "id": "CPC048",
+    "title": "Ao Deus grandioso"
+  },
+  {
+    "id": "CPC050",
+    "title": "Ao Deus de amor e de imensa bondade"
+  },
+  {
+    "id": "CPC051",
+    "title": "Oh, vinde todos"
+  },
+  {
+    "id": "CPC052",
+    "title": "A Deus demos glória, por seu grande amor"
+  },
+  {
+    "id": "CPC053",
+    "title": "Sonda-me"
+  },
+  {
+    "id": "CPC054",
+    "title": "Eu creio, Senhor, na divina promessa"
+  },
+  {
+    "id": "CPC055",
+    "title": "Sim, sofrimento te causei, ó Deus!"
+  },
+  {
+    "id": "CPC056",
+    "title": "Jesus Senhor, me achego a ti"
+  },
+  {
+    "id": "CPC057",
+    "title": "Chegado à cruz do bom Salvador"
+  },
+  {
+    "id": "CPC058",
+    "title": "Espírito do Trino Deus, Opera em nós"
+  },
+  {
+    "id": "CPC059",
+    "title": "Depois que Cristo me salvou"
+  },
+  {
+    "id": "CPC060",
+    "title": "Jesus, agora eu bem sei"
+  },
+  {
+    "id": "CPC061",
+    "title": "Mais do que milhares"
+  },
+  {
+    "id": "CPC062",
+    "title": "Certeza do crente"
+  },
+  {
+    "id": "CPC063",
+    "title": "Sou feliz"
+  },
+  {
+    "id": "CPC064",
+    "title": "Em Jesus confiar, sua lei observar"
+  },
+  {
+    "id": "CPC065",
+    "title": "Peregrinando por sobre os montes"
+  },
+  {
+    "id": "CPC066",
+    "title": "Rude cruz se erigiu dela o dia fugiu"
+  },
+  {
+    "id": "CPC067",
+    "title": "Despedida"
+  },
+  {
+    "id": "CPC068",
+    "title": "Jesus Cristo mudou meu viver"
+  },
+  {
+    "id": "CPC069",
+    "title": "Os reis da terra"
+  },
+  {
+    "id": "CPC070",
+    "title": "O meu louvor"
+  },
+  {
+    "id": "CPC071",
+    "title": "Alfa e Ômega"
+  },
+  {
+    "id": "CPC072",
+    "title": "Logo de manhã"
+  },
+  {
+    "id": "CPC073",
+    "title": "Vem Espírito Divino"
+  },
+  {
+    "id": "CPC074",
+    "title": "A começar em mim"
+  },
+  {
+    "id": "CPC076",
+    "title": "Para o louvor de Sua glória"
+  },
+  {
+    "id": "CPC077",
+    "title": "Andam procurando a razão de viver"
+  },
+  {
+    "id": "CPC078",
+    "title": "Além do céu azul"
+  },
+  {
+    "id": "CPC079",
+    "title": "Cuidado Divino"
+  },
+  {
+    "id": "CPC080",
+    "title": "Serviço do crente"
+  },
+  {
+    "id": "CPC081",
+    "title": "Sonda-me, ó Deus, pois vês meu coração!"
+  },
+  {
+    "id": "CPC082",
+    "title": "Testemunho"
+  },
+  {
+    "id": "CPC083",
+    "title": "Santificação"
+  },
+  {
+    "id": "CPC084",
+    "title": "A velha história"
+  },
+  {
+    "id": "CPC085",
+    "title": "Leitura Bendita"
+  },
+  {
+    "id": "CPC086",
+    "title": "Louvores sem fim"
+  },
+  {
+    "id": "CPC088",
+    "title": "Sempre vencendo"
+  },
+  {
+    "id": "CPC089",
+    "title": "Mais de Cristo"
+  },
+  {
+    "id": "CPC090",
+    "title": "Segurança e alegria"
+  },
+  {
+    "id": "CPC091",
+    "title": "Castelo forte"
+  },
+  {
+    "id": "CPC092",
+    "title": "Direção divina"
+  },
+  {
+    "id": "CPC093",
+    "title": "Santa comunhão"
+  },
+  {
+    "id": "CPC095",
+    "title": "A ceia do Senhor"
+  },
+  {
+    "id": "CPC096",
+    "title": "Ofertório"
+  },
+  {
+    "id": "CPC097",
+    "title": "Ações de graça"
+  },
+  {
+    "id": "CPC098",
+    "title": "Vim para adorar-te"
+  },
+  {
+    "id": "CPC099",
+    "title": "Pai abre o meu coração"
+  },
+  {
+    "id": "CPC100",
+    "title": "Ele, exaltado"
+  },
+  {
+    "id": "CPC101",
+    "title": "Quão formoso és"
+  },
+  {
+    "id": "CPC104",
+    "title": "Doce nome"
+  },
+  {
+    "id": "CPC105",
+    "title": "Em amor por mim"
+  },
+  {
+    "id": "CPC106",
+    "title": "Amigo"
+  },
+  {
+    "id": "CPC107",
+    "title": "Eu te louvarei"
+  },
+  {
+    "id": "CPC109",
+    "title": "Morto e ressurreto"
+  },
+  {
+    "id": "CPC110",
+    "title": "Aleluia ao Cristo redivivo"
+  },
+  {
+    "id": "CPC111",
+    "title": "A mensagem real"
+  },
+  {
+    "id": "CPC112",
+    "title": "A vinda do Senhor"
+  },
+  {
+    "id": "CPC113",
+    "title": "O dia glorioso"
+  },
+  {
+    "id": "CPC114",
+    "title": "A chamada final"
+  },
+  {
+    "id": "CPC115",
+    "title": "A pedra fundamental"
+  },
+  {
+    "id": "CPC116",
+    "title": "Renovação"
+  },
+  {
+    "id": "CPC117",
+    "title": "A voz do evangelho"
+  },
+  {
+    "id": "CPC118",
+    "title": "Escuridão e luz"
+  },
+  {
+    "id": "CPC119",
+    "title": "Transformação"
+  },
+  {
+    "id": "CPC120",
+    "title": "Convite aos meninos"
+  },
+  {
+    "id": "CPC121",
+    "title": "Adorai"
+  },
+  {
+    "id": "CPC122",
+    "title": "Benditos laços"
+  },
+  {
+    "id": "CPC123",
+    "title": "Um só cuidado"
+  },
+  {
+    "id": "CPC124",
+    "title": "Bem aventurado"
+  },
+  {
+    "id": "CPC125",
+    "title": "Senhor, formoso és"
+  },
+  {
+    "id": "CPC126",
+    "title": "Gratidão"
+  },
+  {
+    "id": "CPC127",
+    "title": "Perto quero estar"
+  },
+  {
+    "id": "CPC128",
+    "title": "Vem derrama a paz"
+  },
+  {
+    "id": "CPC129",
+    "title": "Doxologia"
+  },
+  {
+    "id": "CPC130",
+    "title": "Contemplação"
+  },
+  {
+    "id": "CPC131",
+    "title": "Um hino ao Senhor"
+  },
+  {
+    "id": "CPC134",
+    "title": "Ao orarmos"
+  },
+  {
+    "id": "CPC136",
+    "title": "Ajuntamento"
+  },
+  {
+    "id": "CPC137",
+    "title": "Ao que está sentado"
+  },
+  {
+    "id": "CPC138",
+    "title": "Consagração"
+  },
+  {
+    "id": "CPC139",
+    "title": "Mente e Coração"
+  },
+  {
+    "id": "CPC140",
+    "title": "Brilha Jesus"
+  },
+  {
+    "id": "CPC141",
+    "title": "Deus, somente Deus"
+  },
+  {
+    "id": "CPC143",
+    "title": "A excelência do amor"
+  },
+  {
+    "id": "CPC144",
+    "title": "Encorajamento"
+  },
+  {
+    "id": "CPC145",
+    "title": "Vaso de bênção"
+  },
+  {
+    "id": "CPC147",
+    "title": "Oração noturna"
+  },
+  {
+    "id": "CPC148",
+    "title": "Adoração"
+  },
+  {
+    "id": "CPC149",
+    "title": "O Primeiro Natal"
+  },
+  {
+    "id": "CPC150",
+    "title": "Pequena Vila de Belém"
+  },
+  {
+    "id": "CPC151",
+    "title": "Nasce Jesus"
+  },
+  {
+    "id": "CPC152",
+    "title": "Noite de Paz"
+  },
+  {
+    "id": "CPC153",
+    "title": "Um pequeno a repousar"
+  },
+  {
+    "id": "CPC154",
+    "title": "Jesus nasceu"
+  },
+  {
+    "id": "CPC155",
+    "title": "Louvor angelical"
+  },
+  {
+    "id": "CPC156",
+    "title": "O nascimento de Jesus"
+  },
+  {
+    "id": "CPC157",
+    "title": "Na manjedoura"
+  },
+  {
+    "id": "CPC158",
+    "title": "Amor que vence"
+  },
+  {
+    "id": "CPC159",
+    "title": "Quem irá?"
+  },
+  {
+    "id": "CPC161",
+    "title": "Rendei graças"
+  },
+  {
+    "id": "CPC162",
+    "title": "Mantos e palmas"
+  },
+  {
+    "id": "CPC163",
+    "title": "Meu tesouro"
+  },
+  {
+    "id": "CPC164",
+    "title": "Vaso novo"
+  },
+  {
+    "id": "CPC165",
+    "title": "Salmo 40"
+  },
+  {
+    "id": "CPC166",
+    "title": "Em nome do Senhor Jesus"
+  },
+  {
+    "id": "CPC167",
+    "title": "Enche-me, Espírito"
+  },
+  {
+    "id": "CPC168",
+    "title": "Água Viva"
+  },
+  {
+    "id": "CPC169",
+    "title": "Deus é real"
+  },
+  {
+    "id": "CPC170",
+    "title": "Refúgio verdadeiro"
+  },
+  {
+    "id": "CPC171",
+    "title": "Canto"
+  },
+  {
+    "id": "CPC172",
+    "title": "Graças pelo aniversário"
+  },
+  {
+    "id": "CPC173",
+    "title": "Vida vitoriosa"
+  },
+  {
+    "id": "CPC175",
+    "title": "Sossegai"
   }
 ]

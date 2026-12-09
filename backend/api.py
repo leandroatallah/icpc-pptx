@@ -158,7 +158,9 @@ def upsert_song_text(
     Offline Firestore: saves locally with dirty flag, queues write (HTTP 202 shape).
     """
     code = code.strip().upper()
-    if not code or not (code.startswith("A") or code.startswith("C")):
+    import re
+
+    if not re.fullmatch(r"(?:[AC]|CPC)\d+", code):
         raise HTTPException(status_code=422, detail=f"Código inválido: {code}")
     updated_by = _require_auth(authorization, "Falta Authorization: Bearer <idToken>")
 
@@ -402,7 +404,7 @@ def generate(payload: dict, skip_cover: bool = False) -> FileResponse:
     )
 
 
-# Serve SPA build when present (Docker single-URL + desktop sidecar mode).
+# Serve SPA build when present (Docker single-URL + desktop bundle mode).
 _frontend_dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if _frontend_dist.exists():
     app.mount("/", StaticFiles(directory=str(_frontend_dist), html=True), name="spa")

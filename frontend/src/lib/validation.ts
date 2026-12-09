@@ -10,7 +10,7 @@ export interface FieldError {
 /** Per-block messages (shown inline on the card). */
 export function songCandidates(songId: number | string): string[] {
   const raw = String(songId);
-  if (/^[AC]\d+$/i.test(raw)) return [raw.toUpperCase()];
+  if (/^(?:[AC]|CPC)\d+$/i.test(raw)) return [raw.toUpperCase()];
   return [raw];
 }
 
