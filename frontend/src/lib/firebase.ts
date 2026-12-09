@@ -38,6 +38,12 @@ export async function signInEmail(email: string, password: string) {
   return signInWithEmailAndPassword(auth, email, password);
 }
 
+export async function currentIdToken(): Promise<string | null> {
+  const auth = getFirebaseAuth();
+  if (!auth?.currentUser) return null;
+  return auth.currentUser.getIdToken();
+}
+
 export async function sendResetEmail(email: string) {
   const auth = getFirebaseAuth();
   if (!auth) throw new Error("Firebase não configurado (VITE_FIREBASE_API_KEY)");

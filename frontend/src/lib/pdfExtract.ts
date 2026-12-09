@@ -1,3 +1,5 @@
+import { currentIdToken } from "./firebase";
+
 /**
  * Client for POST /api/pdf-extract.
  *
@@ -26,8 +28,10 @@ export async function extractConfigFromPdf(
   const form = new FormData();
   form.append("file", file);
 
+  const token = await currentIdToken();
   const res = await fetch("/api/pdf-extract", {
     method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
     signal,
   });

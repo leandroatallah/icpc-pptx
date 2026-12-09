@@ -20,6 +20,10 @@ import { loadDraft, saveDraft } from "./lib/storage";
 import type { BlockType, FormState, SongCatalogEntry } from "./lib/types";
 import { collectIssues, validateBlock, validateFormFields } from "./lib/validation";
 
+/** Build-time feature flags. Unset => enabled (local dev); Docker sets 0 for Stage 1. */
+const ADMIN_ENABLED = import.meta.env.VITE_ENABLE_ADMIN !== "0";
+const PDF_ENABLED = import.meta.env.VITE_ENABLE_PDF_IMPORT !== "0";
+
 export default function App() {
   const [state, setState] = useState<FormState>(() => loadDraft() ?? emptyForm());
   const [catalog, setCatalog] = useState<SongCatalogEntry[]>([]);
@@ -158,27 +162,33 @@ export default function App() {
             >
               Montar culto
             </button>
-            <button
-              type="button"
-              onClick={() => setView("canticos")}
-              className={navClasses(view === "canticos")}
-            >
-              Cânticos
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("textos")}
-              className={navClasses(view === "textos")}
-            >
-              Textos
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("importar-pdf")}
-              className={navClasses(view === "importar-pdf")}
-            >
-              Importar PDF
-            </button>
+            {ADMIN_ENABLED && (
+              <button
+                type="button"
+                onClick={() => setView("canticos")}
+                className={navClasses(view === "canticos")}
+              >
+                Cânticos
+              </button>
+            )}
+            {ADMIN_ENABLED && (
+              <button
+                type="button"
+                onClick={() => setView("textos")}
+                className={navClasses(view === "textos")}
+              >
+                Textos
+              </button>
+            )}
+            {PDF_ENABLED && (
+              <button
+                type="button"
+                onClick={() => setView("importar-pdf")}
+                className={navClasses(view === "importar-pdf")}
+              >
+                Importar PDF
+              </button>
+            )}
             {user && (
               <button
                 type="button"
@@ -197,15 +207,15 @@ export default function App() {
       </header>
 
       <main className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[1fr_20rem]">
-        {view === "canticos" ? (
+        {view === "canticos" && ADMIN_ENABLED ? (
           <section className="space-y-4 lg:col-span-2">
             <SongAdmin user={user} onCatalogChange={refreshCatalog} onSyncStateChange={setSyncing} />
           </section>
-        ) : view === "textos" ? (
+        ) : view === "textos" && ADMIN_ENABLED ? (
           <section className="space-y-4 lg:col-span-2">
             <TextAdmin user={user} onCatalogChange={refreshCatalog} onSyncStateChange={setSyncing} />
           </section>
-        ) : view === "importar-pdf" ? (
+        ) : view === "importar-pdf" && PDF_ENABLED ? (
           <section className="lg:col-span-2">
             <ImportarPdf
               hasProgress={state.program.length > 0 || state.title.trim() !== ""}

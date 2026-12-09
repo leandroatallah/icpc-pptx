@@ -30,6 +30,32 @@ CLI:
 cd backend && python main.py --config ../config.json
 ```
 
+## Produção (Docker / Cloud Run)
+
+Imagem única: FastAPI serve `frontend/dist` + `/api`.
+
+```
+docker build \
+  --build-arg VITE_FIREBASE_API_KEY=... \
+  --build-arg VITE_FIREBASE_AUTH_DOMAIN=... \
+  --build-arg VITE_FIREBASE_PROJECT_ID=... \
+  --build-arg VITE_ENABLE_ADMIN=0 \
+  --build-arg VITE_ENABLE_PDF_IMPORT=0 \
+  -t icpc-pptx .
+docker run --rm -p 8080:8080 \
+  -e ICPC_REQUIRE_AUTH=0 \
+  icpc-pptx
+```
+
+Runtime env:
+
+- `ICPC_REQUIRE_AUTH=1` (default) — `POST /api/generate`, `POST /api/sync`, `PUT /api/*` exigem `Authorization: Bearer <idToken>`.
+- `ICPC_ALLOWED_EMAILS=a@b,c@d` — allowlist da equipe; token válido fora dela recebe 403.
+- `ICPC_ENABLE_PDF=0` (default) — `POST /api/pdf-extract` responde 503.
+- `ICPC_DATA_DIR=/tmp/icpc-data` — réplica SQLite gravável (a imagem já define).
+
+`files.template` do payload é ignorado: o backend sempre usa `data/ICPC_Culto_Dominical_Template.pptx`.
+
 ## Cânticos: SQLite → JSON backup (export loop)
 
 Runtime reads lyrics from SQLite (`data/songs.db`, auto-seeds from `data/songs.json`

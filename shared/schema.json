@@ -6,10 +6,9 @@
   "properties": {
     "files": {
       "type": "object",
-      "required": ["template", "songs"],
+      "required": ["template"],
       "properties": {
-        "template": { "type": "string" },
-        "songs": { "type": "string" }
+        "template": { "type": "string" }
       }
     },
     "data": {
@@ -50,18 +49,21 @@
                 }
               },
               {
+                "description": "Legacy block kept for config.json; backend migrates it to text.",
                 "type": "object",
-                "required": ["type"],
+                "required": ["type", "title"],
                 "properties": {
-                  "type": { "const": "supper" },
-                  "notes": { "type": "string" }
+                  "type": { "const": "title" },
+                  "title": { "type": "string" },
+                  "subtitle": { "type": "string" }
                 }
               },
               {
                 "type": "object",
                 "required": ["type"],
                 "properties": {
-                  "type": { "const": "kyrie" }
+                  "type": { "const": "supper" },
+                  "notes": { "type": "string" }
                 }
               }
             ]

@@ -40,6 +40,8 @@ smoke: ## Backend smoke tests + catalog count (fills SQLite replica from JSON ba
 	$(PY) -m compileall backend -q
 	$(PY) backend/seed_songs.py
 	$(PY) backend/tests_smoke.py
+	$(PY) backend/tests_contract.py
+	$(PY) backend/tests_api.py
 
 sync-catalog: ## Regenerate frontend mock catalog from JSON backup
 	$(PY) backend/catalog_to_json.py

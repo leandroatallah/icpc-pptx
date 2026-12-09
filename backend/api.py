@@ -40,7 +40,7 @@ from pptx import Presentation
 
 from model.input import Input
 from engine.presentation_engine import PresentationEngine
-from paths import resource_path
+from paths import DEFAULT_TEMPLATE, resource_path
 
 app = FastAPI(title="ICPC PPTX Generator")
 
@@ -50,10 +50,19 @@ def health() -> dict:
     return {"ok": True}
 
 
+def _allowed_emails() -> set[str]:
+    """Team allowlist from ICPC_ALLOWED_EMAILS (comma-separated, case-insensitive)."""
+    import os
+
+    raw = os.environ.get("ICPC_ALLOWED_EMAILS", "")
+    return {part.strip().lower() for part in raw.split(",") if part.strip()}
+
+
 def _require_auth(authorization: str | None, missing_detail: str) -> str:
-    """Validate Firebase idToken. Returns updated_by email/uid.
+    """Validate Firebase idToken + team allowlist. Returns updated_by email/uid.
 
     401: token present but invalid, or missing when required.
+    403: valid token but the account is not in ICPC_ALLOWED_EMAILS.
     503: token present but backend itself lacks Firebase access
     (no service-account credentials) — server misconfig, not user fault.
     Emulator dev (FIRESTORE_EMULATOR_HOST set) allows missing token as 'dev'.
@@ -69,13 +78,21 @@ def _require_auth(authorization: str | None, missing_detail: str) -> str:
             from songs_store import verify_id_token
 
             claims = verify_id_token(token)
-            return str(claims.get("email", claims.get("uid", "equipe")))
         except RuntimeError as exc:
             raise HTTPException(
                 status_code=503, detail=f"Backend sem acesso ao Firebase: {exc}"
             ) from exc
         except Exception as exc:
             raise HTTPException(status_code=401, detail=f"Token inválido: {exc}") from exc
+        email = str(claims.get("email", "")).strip().lower()
+        uid = str(claims.get("uid", "")).strip()
+        allowed = _allowed_emails()
+        if allowed and email not in allowed and uid not in allowed:
+            raise HTTPException(
+                status_code=403,
+                detail="Conta não autorizada. Use o email da equipe.",
+            )
+        return email or uid or "equipe"
     if not emulator and os.environ.get("ICPC_REQUIRE_AUTH", "1") == "1":
         raise HTTPException(status_code=401, detail=missing_detail)
     return "dev"
@@ -305,7 +322,10 @@ def sync_songs(authorization: str | None = Header(default=None)) -> dict:
 
 
 @app.post("/api/pdf-extract")
-async def pdf_extract(file: UploadFile = File(...)) -> dict:
+async def pdf_extract(
+    file: UploadFile = File(...),
+    authorization: str | None = Header(default=None),
+) -> dict:
     """Upload a reunion PDF and get back a canonical config.json string.
 
     Claude Haiku runs the extraction using search_songs / search_texts tools
@@ -315,6 +335,14 @@ async def pdf_extract(file: UploadFile = File(...)) -> dict:
     Returns:
         { "config_json": "<raw JSON string>" }
     """
+    import os
+
+    if os.environ.get("ICPC_ENABLE_PDF", "0") != "1":
+        raise HTTPException(
+            status_code=503, detail="Importação de PDF desativada neste ambiente."
+        )
+    _require_auth(authorization, "Entre para importar PDF")
+
     if file.content_type not in ("application/pdf", "application/octet-stream"):
         # Be lenient: some browsers send octet-stream for PDFs.
         # Reject clearly non-PDF types like text/plain.
@@ -349,18 +377,29 @@ async def pdf_extract(file: UploadFile = File(...)) -> dict:
 
 
 @app.post("/api/generate")
-def generate(payload: dict, skip_cover: bool = False) -> FileResponse:
+def generate(
+    payload: dict,
+    skip_cover: bool = False,
+    authorization: str | None = Header(default=None),
+) -> FileResponse:
+    _require_auth(authorization, "Entre para gerar o PPTX")
+
     import json as jsonlib
     import os
 
+    requested_template = str((payload.get("files") or {}).get("template", "") or "").strip()
+    if requested_template and requested_template != DEFAULT_TEMPLATE:
+        raise HTTPException(
+            status_code=422,
+            detail="files.template não é configurável; use o template do servidor.",
+        )
     try:
         data_dict = payload.get("data", payload)
-        files = payload.get("files", {})
         data = Input.from_dict(data_dict)
     except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    template = resource_path(files.get("template", "data/ICPC_Culto_Dominical_Template.pptx"))
+    template = resource_path(DEFAULT_TEMPLATE)
     if not template.exists():
         raise HTTPException(status_code=500, detail=f"Ficheiro não encontrado: {template}")
     # Letras vêm do SQLite (com fallback data/songs.json); chave 'songs' legada ignorada.

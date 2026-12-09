@@ -1,3 +1,5 @@
+import { currentIdToken } from "./firebase";
+
 /** POST canonical program[] config to backend and download resulting PPTX. Same-origin: works in dev (Vite proxy) and prod (FastAPI serves dist/). */
 export interface GenerateResult {
   blob: Blob;
@@ -21,9 +23,13 @@ export async function generatePptx(
   options: { skipCover?: boolean } = {},
 ): Promise<GenerateResult> {
   const url = options.skipCover ? "/api/generate?skip_cover=true" : "/api/generate";
+  const token = await currentIdToken();
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(config),
   });
   if (!res.ok) {
