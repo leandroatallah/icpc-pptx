@@ -50,22 +50,14 @@ def health() -> dict:
     return {"ok": True}
 
 
-def _allowed_emails() -> set[str]:
-    """Team allowlist from ICPC_ALLOWED_EMAILS (comma-separated, case-insensitive)."""
-    import os
-
-    raw = os.environ.get("ICPC_ALLOWED_EMAILS", "")
-    return {part.strip().lower() for part in raw.split(",") if part.strip()}
-
-
 def _require_auth(authorization: str | None, missing_detail: str) -> str:
-    """Validate Firebase idToken + team allowlist. Returns updated_by email/uid.
+    """Validate Firebase idToken. Returns updated_by email/uid.
 
     401: token present but invalid, or missing when required.
-    403: valid token but the account is not in ICPC_ALLOWED_EMAILS.
     503: token present but backend itself lacks Firebase access
     (no service-account credentials) — server misconfig, not user fault.
     Emulator dev (FIRESTORE_EMULATOR_HOST set) allows missing token as 'dev'.
+    Any valid account is accepted: keep Firebase signup closed in the console.
     """
     import os
 
@@ -86,12 +78,6 @@ def _require_auth(authorization: str | None, missing_detail: str) -> str:
             raise HTTPException(status_code=401, detail=f"Token inválido: {exc}") from exc
         email = str(claims.get("email", "")).strip().lower()
         uid = str(claims.get("uid", "")).strip()
-        allowed = _allowed_emails()
-        if allowed and email not in allowed and uid not in allowed:
-            raise HTTPException(
-                status_code=403,
-                detail="Conta não autorizada. Use o email da equipe.",
-            )
         return email or uid or "equipe"
     if not emulator and os.environ.get("ICPC_REQUIRE_AUTH", "1") == "1":
         raise HTTPException(status_code=401, detail=missing_detail)

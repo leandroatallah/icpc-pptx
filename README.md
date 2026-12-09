@@ -49,8 +49,7 @@ docker run --rm -p 8080:8080 \
 
 Runtime env:
 
-- `ICPC_REQUIRE_AUTH=1` (default) — `POST /api/generate`, `POST /api/sync`, `PUT /api/*` exigem `Authorization: Bearer <idToken>`.
-- `ICPC_ALLOWED_EMAILS=a@b,c@d` — allowlist da equipe; token válido fora dela recebe 403.
+- `ICPC_REQUIRE_AUTH=1` (default) — `POST /api/generate`, `POST /api/sync`, `PUT /api/*` exigem `Authorization: Bearer <idToken>`. Qualquer conta Firebase válida é aceita: mantenha o cadastro fechado no console (Authentication > Settings) já que não há allowlist.
 - `ICPC_ENABLE_PDF=0` (default) — `POST /api/pdf-extract` responde 503.
 - `ICPC_DATA_DIR=/tmp/icpc-data` — réplica SQLite gravável (a imagem já define).
 

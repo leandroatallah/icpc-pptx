@@ -10,6 +10,7 @@ The P0–P2 sections below are historical product backlog; this section tracks p
 ### Progress log (persists across sessions)
 
 - **2026-12-09 — M0 complete.** `Dockerfile` + `.dockerignore`, auth allowlist (`ICPC_ALLOWED_EMAILS`), auth on `/api/generate` + `/api/pdf-extract`, fixed server template (request `files.template` rejected), feature flags, API + contract tests.
+- **2026-12-09 — allowlist removida.** App sem dados sensíveis; `ICPC_ALLOWED_EMAILS` eliminado (env, API, testes, README). Auth segue exigindo idToken válido; cadastro fechado no console cobre abuso.
 - **Verified:** `pnpm --dir frontend build`; `make smoke` (45 smoke + 5 contract + 9 API); `catalog_to_json.py --check`; `seed_songs.py --check-json`. `data/songs.json` + `frontend/public/data/songs.json` resynced from SQLite.
 - **Open:** `docker build` not run (Docker daemon offline locally). Run once before M1.
 - **Next action:** M1 — needs GCP project/region + Firebase users. Then build/push Artifact Registry, deploy Cloud Run `--tag=preview --no-traffic`, post-deploy smoke.
@@ -18,12 +19,12 @@ The P0–P2 sections below are historical product backlog; this section tracks p
 
 - [x] Add `Dockerfile` + `.dockerignore`; exclude `backend/.env`, `frontend/.env`, venvs, `node_modules`, SQLite DBs, reference deck.
 - [x] Align `shared/schema.json` with `frontend/src/lib/buildConfig.ts` (`files.template` only; resolve `title`/`kyrie` drift).
-- [x] Add backend email allowlist; reject non-team Firebase accounts.
+- [x] Add backend email allowlist; reject non-team Firebase accounts. _(removida em 2026-12-09 — qualquer conta Firebase válida é aceita)_
 - [x] Require auth on `POST /api/generate`; send Firebase ID token from `frontend/src/lib/generatePptx.ts`.
 - [x] Send ID token from `frontend/src/lib/pdfExtract.ts` even while PDF is disabled.
 - [x] Stop trusting request `files.template`; always use `data/ICPC_Culto_Dominical_Template.pptx`.
 - [x] Add `VITE_ENABLE_ADMIN=0`, `VITE_ENABLE_PDF_IMPORT=0`, backend `ICPC_ENABLE_PDF=0`.
-- [x] Add API smoke tests: health, catalog, generate, auth 401/403, traversal rejection, PDF 503.
+- [x] Add API smoke tests: health, catalog, generate, auth 401, traversal rejection, PDF 503.
 - [x] Add contract test for schema vs `buildConfig()` and `config.json`.
 - [x] Verify `pnpm --dir frontend build`, `make smoke`, `catalog_to_json --check`, `seed_songs --check-json`.
 
@@ -37,7 +38,7 @@ Scope: login, editor, catalog search, text presets, generate/preview/download. N
 - [ ] Build and push image to Artifact Registry.
 - [ ] Deploy Cloud Run with `--tag=preview --no-traffic`.
 - [ ] Configure Firebase Auth authorized domain + manual team users.
-- [ ] Set `ICPC_REQUIRE_AUTH=1`, allowlist, `ICPC_DATA_DIR=/tmp/icpc-data`, ADC project.
+- [ ] Set `ICPC_REQUIRE_AUTH=1`, `ICPC_DATA_DIR=/tmp/icpc-data`, ADC project.
 - [ ] Run post-deploy smoke: `/health`, `/api/catalog`, `/api/generate`.
 - [ ] Test login, generation, download, PowerPoint open.
 - [ ] Move 100% traffic; announce URL.
@@ -61,7 +62,7 @@ Exit: catalog edits survive redeploys without manual JSON refresh.
 
 - [ ] Add `ANTHROPIC_API_KEY` via Secret Manager.
 - [ ] Enable `VITE_ENABLE_PDF_IMPORT=1` and `ICPC_ENABLE_PDF=1`.
-- [ ] Require auth + allowlist; add per-user quota/rate limit.
+- [ ] Require auth; add per-user quota/rate limit (cost guard for Claude calls).
 - [ ] Keep 20 MB cap; set 120–300s timeout; log token usage, not PDF content.
 - [ ] Set Anthropic budget alert.
 - [ ] Test authenticated import and anonymous rejection.

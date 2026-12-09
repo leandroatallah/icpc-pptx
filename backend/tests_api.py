@@ -24,7 +24,6 @@ for _key in (
     "FIREBASE_PASSWORD",
     "GOOGLE_APPLICATION_CREDENTIALS",
     "FIRESTORE_EMULATOR_HOST",
-    "ICPC_ALLOWED_EMAILS",
 ):
     os.environ.pop(_key, None)
 
@@ -74,27 +73,27 @@ class ApiSmokeTest(unittest.TestCase):
             res = self.client.post("/api/generate", json=PAYLOAD)
         self.assertEqual(res.status_code, 401)
 
-    def test_generate_rejects_non_team_account(self):
-        env = {"ICPC_REQUIRE_AUTH": "1", "ICPC_ALLOWED_EMAILS": "team@example.com"}
+    def test_generate_accepts_any_valid_account(self):
+        env = {"ICPC_REQUIRE_AUTH": "1"}
         with patch.dict(os.environ, env), patch(
             "songs_store.verify_id_token",
-            return_value={"email": "intruder@example.com", "uid": "u1"},
-        ):
-            res = self.client.post(
-                "/api/generate", json=PAYLOAD, headers={"Authorization": "Bearer token"}
-            )
-        self.assertEqual(res.status_code, 403)
-
-    def test_generate_accepts_allowlisted_account(self):
-        env = {"ICPC_REQUIRE_AUTH": "1", "ICPC_ALLOWED_EMAILS": "team@example.com"}
-        with patch.dict(os.environ, env), patch(
-            "songs_store.verify_id_token",
-            return_value={"email": "Team@Example.com", "uid": "u1"},
+            return_value={"email": "anyone@example.com", "uid": "u1"},
         ):
             res = self.client.post(
                 "/api/generate", json=PAYLOAD, headers={"Authorization": "Bearer token"}
             )
         self.assertEqual(res.status_code, 200)
+
+    def test_generate_rejects_invalid_token(self):
+        env = {"ICPC_REQUIRE_AUTH": "1"}
+        with patch.dict(os.environ, env), patch(
+            "songs_store.verify_id_token",
+            side_effect=ValueError("bad token"),
+        ):
+            res = self.client.post(
+                "/api/generate", json=PAYLOAD, headers={"Authorization": "Bearer token"}
+            )
+        self.assertEqual(res.status_code, 401)
 
     def test_generate_rejects_request_template(self):
         payload = {**PAYLOAD, "files": {"template": "../../etc/passwd"}}
