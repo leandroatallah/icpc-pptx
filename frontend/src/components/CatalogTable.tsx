@@ -17,7 +17,7 @@ interface Props {
   onPreview?: (id: string | number) => void;
 }
 
-/** Tabela base de admin: Código | Título | Ação. */
+/** Tabela base de admin: # | Código | Título | Ação. */
 export default function CatalogTable({
   rows,
   loadingId,
@@ -32,18 +32,22 @@ export default function CatalogTable({
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-stone-300 text-stone-600">
+            <th className="w-10 px-2 py-2 text-right">#</th>
             <th className="px-2 py-2">Código</th>
             <th className="px-2 py-2">Título</th>
             <th className="px-2 py-2 text-right">Ação</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((e) => {
+          {rows.map((e, i) => {
             const id = String(e.id);
             const loading = loadingId === id;
             const previewing = previewLoadingId === id;
             return (
               <tr key={id} className="border-b border-stone-100">
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums text-stone-500">
+                  {i + 1}
+                </td>
                 <td className="whitespace-nowrap px-2 py-2">{e.id}</td>
                 <td className="px-2 py-2">{e.title}</td>
                 <td className="px-2 py-2 text-right">
@@ -74,7 +78,7 @@ export default function CatalogTable({
           })}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={3} className="px-2 py-4 text-center text-stone-500">
+              <td colSpan={4} className="px-2 py-4 text-center text-stone-500">
                 {emptyLabel}
               </td>
             </tr>
