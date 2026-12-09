@@ -2,6 +2,81 @@
 
 Evidence from current tree. File refs are exact.
 
+## Deployment roadmap — web production (added 2026-12-09)
+
+Detailed plan: `/Users/leandroatallah/.opencode/plan/deploy-v2.md` (local).
+The P0–P2 sections below are historical product backlog; this section tracks production rollout.
+
+### Progress log (persists across sessions)
+
+- **2026-12-09 — M0 complete.** `Dockerfile` + `.dockerignore`, auth allowlist (`ICPC_ALLOWED_EMAILS`), auth on `/api/generate` + `/api/pdf-extract`, fixed server template (request `files.template` rejected), feature flags, API + contract tests.
+- **Verified:** `pnpm --dir frontend build`; `make smoke` (45 smoke + 5 contract + 9 API); `catalog_to_json.py --check`; `seed_songs.py --check-json`. `data/songs.json` + `frontend/public/data/songs.json` resynced from SQLite.
+- **Open:** `docker build` not run (Docker daemon offline locally). Run once before M1.
+- **Next action:** M1 — needs GCP project/region + Firebase users. Then build/push Artifact Registry, deploy Cloud Run `--tag=preview --no-traffic`, post-deploy smoke.
+
+### M0 — production hardening
+
+- [x] Add `Dockerfile` + `.dockerignore`; exclude `backend/.env`, `frontend/.env`, venvs, `node_modules`, SQLite DBs, reference deck.
+- [x] Align `shared/schema.json` with `frontend/src/lib/buildConfig.ts` (`files.template` only; resolve `title`/`kyrie` drift).
+- [x] Add backend email allowlist; reject non-team Firebase accounts.
+- [x] Require auth on `POST /api/generate`; send Firebase ID token from `frontend/src/lib/generatePptx.ts`.
+- [x] Send ID token from `frontend/src/lib/pdfExtract.ts` even while PDF is disabled.
+- [x] Stop trusting request `files.template`; always use `data/ICPC_Culto_Dominical_Template.pptx`.
+- [x] Add `VITE_ENABLE_ADMIN=0`, `VITE_ENABLE_PDF_IMPORT=0`, backend `ICPC_ENABLE_PDF=0`.
+- [x] Add API smoke tests: health, catalog, generate, auth 401/403, traversal rejection, PDF 503.
+- [x] Add contract test for schema vs `buildConfig()` and `config.json`.
+- [x] Verify `pnpm --dir frontend build`, `make smoke`, `catalog_to_json --check`, `seed_songs --check-json`.
+
+Exit: container builds, no secret in image, auth tests pass, `config.json` generates a valid PPTX.
+Local note (2026-12-09): all gates above pass; `docker build` not executed here (Docker daemon offline) — run once before M1.
+
+### M1 — Stage 1 MVP (read-only generator)
+
+Scope: login, editor, catalog search, text presets, generate/preview/download. No Cânticos/Textos admin, no Firestore sync, no PDF.
+
+- [ ] Build and push image to Artifact Registry.
+- [ ] Deploy Cloud Run with `--tag=preview --no-traffic`.
+- [ ] Configure Firebase Auth authorized domain + manual team users.
+- [ ] Set `ICPC_REQUIRE_AUTH=1`, allowlist, `ICPC_DATA_DIR=/tmp/icpc-data`, ADC project.
+- [ ] Run post-deploy smoke: `/health`, `/api/catalog`, `/api/generate`.
+- [ ] Test login, generation, download, PowerPoint open.
+- [ ] Move 100% traffic; announce URL.
+
+Exit: team can build a service and download a valid PPTX from production.
+
+### M2 — Stage 2 (live catalog/admin)
+
+- [ ] Grant Cloud Run service account `roles/datastore.user`.
+- [ ] Add startup Firestore → SQLite pull for songs + texts (non-fatal).
+- [ ] Add pending-write flush on startup.
+- [ ] Enable Cânticos/Textos views.
+- [ ] Choose cache durability: ephemeral `/tmp` + boot pull vs persistent volume + max instances 1.
+- [ ] Schedule Firestore export/backup.
+- [ ] Tighten `firestore.rules` (backend admin bypasses rules).
+- [ ] Test edit → restart/redeploy → edit persists.
+
+Exit: catalog edits survive redeploys without manual JSON refresh.
+
+### M3 — Stage 3 (Importar PDF)
+
+- [ ] Add `ANTHROPIC_API_KEY` via Secret Manager.
+- [ ] Enable `VITE_ENABLE_PDF_IMPORT=1` and `ICPC_ENABLE_PDF=1`.
+- [ ] Require auth + allowlist; add per-user quota/rate limit.
+- [ ] Keep 20 MB cap; set 120–300s timeout; log token usage, not PDF content.
+- [ ] Set Anthropic budget alert.
+- [ ] Test authenticated import and anonymous rejection.
+
+Exit: PDF import works for team only, with cost control.
+
+### M4 — optional hardening
+
+- [ ] Security headers + `noindex` while internal.
+- [ ] IAP/Google Workspace if lyrics must not be public.
+- [ ] Custom domain.
+- [ ] Uptime/error alerts, image vulnerability scan, release runbook.
+
+Not planned: desktop/Tauri build. Removed from the repository.
+
 ## P0 — correctness / silent data loss (do first)
 
 ### 1. Frontend still uses mock catalog — DONE; backend real catalog unused
