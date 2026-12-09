@@ -6,11 +6,10 @@
   "properties": {
     "files": {
       "type": "object",
-      "required": ["template", "songs", "bible"],
+      "required": ["template", "songs"],
       "properties": {
         "template": { "type": "string" },
-        "songs": { "type": "string" },
-        "bible": { "type": "string" }
+        "songs": { "type": "string" }
       }
     },
     "data": {

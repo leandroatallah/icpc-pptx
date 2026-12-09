@@ -1,7 +1,6 @@
 {
   "files": {
-    "template": "data/ICPC_Culto_Dominical_Template.pptx",
-    "bible": "data/acf.json"
+    "template": "data/ICPC_Culto_Dominical_Template.pptx"
   },
   "data": {
     "title": "18º Domingo após o Pentecoste",

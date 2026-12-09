@@ -6,7 +6,7 @@ Single-URL app for non-technical volunteers: open, fill, click Gerar, download P
 
 - `frontend/` — Vite + React + TS SPA (JSON config editor). Run commands inside this folder.
 - `backend/` — Python engine (`engine/`, `model/`, `operations/`) + `main.py` CLI + `api.py` FastAPI (`POST /api/generate`, `GET /api/catalog`, `GET /health`).
-- `data/` — single source: `ICPC_Culto_Dominical_Template.pptx`, `acf.json`, `songs.json` (backup) + `songs.db` (SQLite replica), `texts.json` (backup) + `texts.db` (SQLite replica).
+- `data/` — single source: `ICPC_Culto_Dominical_Template.pptx`, `songs.json` (backup) + `songs.db` (SQLite replica), `texts.json` (backup) + `texts.db` (SQLite replica).
 - `shared/schema.json` — canonical contract (`program[]`).
 - `config.json` — canonical `program[]` example (week-18 service). `ICPC_Culto_Dominical_18.pptx` — ordering reference only, do not modify.
 

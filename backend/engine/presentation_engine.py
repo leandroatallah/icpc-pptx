@@ -49,7 +49,6 @@ class PresentationEngine:
         # Catálogo PPTX legado: não mais usado (letras vêm do SQLite).
         # Mantido opcional para compat com configs antigas.
         self._catalog_file = Path(getattr(args, "catalog", "") or "")
-        self._bible_file = Path(args.bible)
         self._logger = logging.getLogger(self.__class__.__name__)
 
     def generate(self, data: Input, *, with_cover: bool = True) -> list[str]:
@@ -93,8 +92,6 @@ class PresentationEngine:
     def _validate_environment(self) -> None:
         if not self._template_file.exists():
             raise FileNotFoundError(f"Template não encontrado: {self._template_file}")
-        if not self._bible_file.exists():
-            raise FileNotFoundError(f"Bíblia não encontrada: {self._bible_file}")
 
     @staticmethod
     def _lookup_song(code: str):

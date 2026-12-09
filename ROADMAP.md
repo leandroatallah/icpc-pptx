@@ -77,7 +77,7 @@ Evidence from current tree. File refs are exact.
 ### 11. Tests + CI gates — DONE (tests_smoke.py + CI)
 - Current CI (`build.yml`): frontend build + `compileall` only. No round-trip, no generation test.
 - Do, in order:
-  1. Legacy round-trip test: `week18Example()` → `buildLegacyConfig` vs `config.json` (`music/child_music/read` match).
+  1. Legacy round-trip test: `config.json` → parsed program blocks vs original (`music/child_music/read` match).
   2. Catalog test: 69 songs, `A23`/`C3` resolvable, last song present (flush regression).
   3. Generation test: week-18 payload → valid PPTX, expected slide count, zero placeholder remnants.
   4. Contract test: `shared/schema.json` validates both `buildNewConfig` and `buildLegacyConfig` outputs.

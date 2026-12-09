@@ -6,12 +6,11 @@ import logging
 from pathlib import Path
 from model.input import Input
 from engine.presentation_engine import PresentationEngine
-from paths import resource_path, DEFAULT_TEMPLATE, DEFAULT_BIBLE
+from paths import resource_path, DEFAULT_TEMPLATE
 
 LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 CONFIG_PATH = "config.json"
 TEMPLATE_PATH = DEFAULT_TEMPLATE
-BIBLE_PATH = DEFAULT_BIBLE
 
 def load_input_model(json_file: str) -> tuple[Input, dict]:
     json_path = Path(json_file)
@@ -46,7 +45,6 @@ def add_arguments(args, additional) -> argparse.Namespace:
     args.template = _resolve_file(additional["template"])
     # Chave 'songs' legada (era o PPTX): ignorada, letras vêm do SQLite/JSON.
     args.catalog = ""
-    args.bible = _resolve_file(additional["bible"])
 
 def close_splash():
     if getattr(sys, 'frozen', False):

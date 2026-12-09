@@ -361,12 +361,10 @@ def generate(payload: dict, skip_cover: bool = False) -> FileResponse:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     template = resource_path(files.get("template", "data/ICPC_Culto_Dominical_Template.pptx"))
-    bible = resource_path(files.get("bible", "data/acf.json"))
-    for path in (template, bible):
-        if not path.exists():
-            raise HTTPException(status_code=500, detail=f"Ficheiro não encontrado: {path}")
+    if not template.exists():
+        raise HTTPException(status_code=500, detail=f"Ficheiro não encontrado: {template}")
     # Letras vêm do SQLite (com fallback data/songs.json); chave 'songs' legada ignorada.
-    args = Namespace(template=str(template), bible=str(bible))
+    args = Namespace(template=str(template))
     with tempfile.TemporaryDirectory(prefix="icpc-") as tmp:
         # Engine saves to data.output_file in CWD; run isolated then move.
         prev_cwd = os.getcwd()

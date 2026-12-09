@@ -75,5 +75,4 @@ def data_dir() -> Path:
 
 
 DEFAULT_TEMPLATE = "data/ICPC_Culto_Dominical_Template.pptx"
-DEFAULT_BIBLE = "data/acf.json"
 DEFAULT_CONFIG = "config.json"

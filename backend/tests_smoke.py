@@ -130,7 +130,6 @@ class GenerationTest(unittest.TestCase):
         )
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-smoke-") as tmp:
@@ -161,7 +160,6 @@ class GenerationTest(unittest.TestCase):
         data = Input.from_dict(_program_data({"type": "reading", "reference": "Rm 8:28-30"}))
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-reading-") as tmp:
@@ -178,7 +176,7 @@ class GenerationTest(unittest.TestCase):
                 )
                 self.assertIn("LEITURA ALTERNADA", blob)
                 self.assertIn("Rm 8:28-30", blob)
-                # Verse body from data/acf.json must not be rendered.
+                # Reading block renders only the reference, never verse bodies.
                 self.assertNotIn("E sabemos que todas as coisas", blob)
                 self.assertNotIn("<$subtitle>", blob)
                 self.assertNotIn("<$title>", blob)
@@ -197,7 +195,6 @@ class GenerationTest(unittest.TestCase):
         )
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-skip-cover-") as tmp:
@@ -220,7 +217,6 @@ class GenerationTest(unittest.TestCase):
         data = Input.from_dict(_program_data(*variants))
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-text-") as tmp:
@@ -258,7 +254,7 @@ class GenerationTest(unittest.TestCase):
                 {"type": "text", "title": "Uma linha só", "body": "Corpo intacto"},
             )
         )
-        args = Namespace(template=template, bible=str(ROOT / "data" / "acf.json"))
+        args = Namespace(template=template)
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-lift-") as tmp:
             os.chdir(tmp)
@@ -308,7 +304,6 @@ class GenerationTest(unittest.TestCase):
         )
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-kyrie-") as tmp:
@@ -354,7 +349,6 @@ class GenerationTest(unittest.TestCase):
         )
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-supper-") as tmp:
@@ -401,7 +395,6 @@ class GenerationTest(unittest.TestCase):
         )
         args = Namespace(
             template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-            bible=str(ROOT / "data" / "acf.json"),
         )
         prev_cwd = os.getcwd()
         with tempfile.TemporaryDirectory(prefix="icpc-br-") as tmp:
@@ -457,7 +450,6 @@ class GenerationTest(unittest.TestCase):
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-                    bible=str(ROOT / "data" / "acf.json"),
                 )
                 prev_cwd = os.getcwd()
                 with tempfile.TemporaryDirectory(prefix="icpc-title-out-") as out:
@@ -528,7 +520,6 @@ class SongsStoreTest(unittest.TestCase):
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-                    bible=str(ROOT / "data" / "acf.json"),
                 )
                 prev_cwd = os.getcwd()
                 with tempfile.TemporaryDirectory(prefix="icpc-smoke-") as out:
@@ -574,7 +565,6 @@ class SongsStoreTest(unittest.TestCase):
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-                    bible=str(ROOT / "data" / "acf.json"),
                 )
                 prev_cwd = os.getcwd()
                 with tempfile.TemporaryDirectory(prefix="icpc-smoke-") as out:
@@ -608,7 +598,6 @@ class SongsStoreTest(unittest.TestCase):
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-                    bible=str(ROOT / "data" / "acf.json"),
                 )
                 prev_cwd = os.getcwd()
                 with tempfile.TemporaryDirectory(prefix="icpc-smoke-") as out:
@@ -641,7 +630,6 @@ class SongsStoreTest(unittest.TestCase):
                 )
                 args = Namespace(
                     template=str(ROOT / "data" / "ICPC_Culto_Dominical_Template.pptx"),
-                    bible=str(ROOT / "data" / "acf.json"),
                 )
                 prev_cwd = os.getcwd()
                 with tempfile.TemporaryDirectory(prefix="icpc-smoke-") as out:

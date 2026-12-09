@@ -1,6 +1,6 @@
 # AGENTS.md — ICPC PPTX (monorepo)
 
-Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `backend/` (Python FastAPI + PresentationEngine) generates PPTX; `data/` single source (Template/songs.json+songs.db/acf.json); `shared/schema.json` canonical contract. UI language: Portuguese. Code keys: English; user-visible values: Portuguese.
+Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `backend/` (Python FastAPI + PresentationEngine) generates PPTX; `data/` single source (Template/songs.json+songs.db); `shared/schema.json` canonical contract. UI language: Portuguese. Code keys: English; user-visible values: Portuguese.
 
 ## Commands
 
@@ -20,7 +20,7 @@ Monorepo: `frontend/` (Vite + React + TS + Tailwind v4) builds JSON config; `bac
 
 ## Conventions
 
-- `frontend/src/lib/`: `types.ts` (model), `blocks.ts` (labels, `createBlock`, `emptyForm`), `buildConfig.ts` (canonical only), `importConfig.ts` (paste/upload `program[]` only, hard-rejects others), `catalog.ts` (`fold()` accent-insensitive — keep it; API-first `GET /api/catalog`, mock fallback; regenerate via `make sync-catalog`), `validation.ts` (`collectIssues` → IssuesModal; `songCandidates` accepts numeric + `A23`/`C3` codes), `generatePptx.ts` (`POST /api/generate` → blob + `X-ICPC-Slides`/`X-ICPC-Warnings` report), `storage.ts`, `download.ts`, `week18Example.ts` (reset button only).
+- `frontend/src/lib/`: `types.ts` (model), `blocks.ts` (labels, `createBlock`, `emptyForm`), `buildConfig.ts` (canonical only), `importConfig.ts` (paste/upload `program[]` only, hard-rejects others), `catalog.ts` (`fold()` accent-insensitive — keep it; API-first `GET /api/catalog`, mock fallback; regenerate via `make sync-catalog`), `validation.ts` (`collectIssues` → IssuesModal; `songCandidates` accepts numeric + `A23`/`C3` codes), `generatePptx.ts` (`POST /api/generate` → blob + `X-ICPC-Slides`/`X-ICPC-Warnings` report), `storage.ts`, `download.ts`.
 - Song blocks lock after selection (`Trocar` reopens search); blank songs = `customTitle` + `paragraphs[]`.
 - UX shape: editor + `Resumo` sidebar (total + block list only) + fixed footer (`Pré-visualizar JSON` modal, `Baixar PPTX` primary); footer pendências open `IssuesModal`; loader always confirms before replacing progress. Green result line reports filename + slide count + backend warnings.
 - Verify with `pnpm --dir frontend build`. Backend: `make smoke` (`compileall` + `tests_smoke.py`: catalog 69, program parsing/slug, title passthrough, program-order generation with zero placeholder remnants).
